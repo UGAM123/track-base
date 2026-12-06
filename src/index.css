@@ -1,0 +1,97 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme inline {
+  --font-sans: 'Inter', 'Segoe UI', ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  --color-canvas: var(--tb-canvas);
+  --color-surface: var(--tb-surface);
+  --color-elevated: var(--tb-elevated);
+  --color-line: var(--tb-line);
+  --color-line-strong: var(--tb-line-strong);
+  --color-ink: var(--tb-ink);
+  --color-muted: var(--tb-muted);
+  --color-subtle: var(--tb-subtle);
+  --color-brand: var(--tb-brand);
+  --color-brand-strong: var(--tb-brand-strong);
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+}
+
+:root {
+  --tb-canvas: #070b14;
+  --tb-surface: #0d1424;
+  --tb-elevated: #121b2e;
+  --tb-line: #1e2a40;
+  --tb-line-strong: #2b3a55;
+  --tb-ink: #edf2fb;
+  --tb-muted: #9aa8bf;
+  --tb-subtle: #6b7c96;
+  --tb-brand: #6366f1;
+  --tb-brand-strong: #a5b4fc;
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --tb-canvas: #f4f6fb;
+  --tb-surface: #ffffff;
+  --tb-elevated: #f8fafc;
+  --tb-line: #e2e8f0;
+  --tb-line-strong: #cbd5e1;
+  --tb-ink: #0f172a;
+  --tb-muted: #526178;
+  --tb-subtle: #7c8ba1;
+  --tb-brand: #4f46e5;
+  --tb-brand-strong: #3730a3;
+  color-scheme: light;
+}
+
+@layer base {
+  html {
+    min-height: 100%;
+    background-color: var(--tb-canvas);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--tb-canvas);
+    color: var(--tb-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  #root {
+    min-height: 100vh;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--tb-brand) 38%, transparent);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--tb-line-strong) transparent;
+  }
+}
+
+@utility auth-glow {
+  background-image:
+    radial-gradient(ellipse 70% 55% at 20% 0%, rgb(99 102 241 / 0.16), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 90% 15%, rgb(34 211 238 / 0.08), transparent 70%);
+}
+
+@utility panel-grid {
+  background-image:
+    linear-gradient(to right, rgb(148 163 184 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(148 163 184 / 0.05) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
