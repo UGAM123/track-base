@@ -21,7 +21,7 @@ export const ADVANCED_DSA_FEATURES = [
   'Immutable attempts with approach, solution, complexity, hints, and independence',
   'Spaced-repetition revisions with configurable intervals',
   'Progress analytics by category, internal difficulty, and platform',
-  'Optional provider references for LeetCode, CSES, Codeforces, and AtCoder',
+  'Verified LeetCode sync for LeetCode roadmap problems plus CSES, Codeforces, and AtCoder references',
 ];
 
 export const ADVANCED_ROUTES = {
@@ -39,6 +39,7 @@ export const ADVANCED_NAV_ITEMS = [
   { label: 'Problems', to: ADVANCED_ROUTES.problems, end: false },
   { label: 'Revisions', to: ADVANCED_ROUTES.revisions, end: false },
   { label: 'Progress', to: ADVANCED_ROUTES.progress, end: false },
+  { label: 'Settings', to: ADVANCED_ROUTES.settings, end: false },
 ] as const;
 
 export const ADVANCED_STATUS_LABELS: Record<AdvancedProblemStatus, string> = {

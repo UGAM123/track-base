@@ -10,6 +10,7 @@ project:
 5. `20261206110000_add_dsa_integrations.sql`
 6. `20261209090000_create_advanced_dsa_tracker.sql`
 7. `20261209090100_seed_advanced_dsa_roadmap.sql`
+8. `20261209100000_add_advanced_dsa_integrations.sql`
 
 Using the Supabase CLI:
 

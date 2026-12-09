@@ -37,6 +37,12 @@ import type {
 
 type AdvancedLoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
+export interface AdvancedExternalSolvedEntry {
+  problemId: string;
+  solvedAt?: string | null;
+  note?: string;
+}
+
 interface AdvancedState {
   status: AdvancedLoadStatus;
   trackerId: string | null;
@@ -51,6 +57,7 @@ interface AdvancedState {
   updateStatus: (problemId: string, status: AdvancedProblemStatus) => Promise<void>;
   saveDetails: (problemId: string, patch: AdvancedProgressPatch) => Promise<void>;
   recordAttempt: (problemId: string, input: AdvancedAttemptInput) => Promise<void>;
+  applyExternalSolves: (entries: AdvancedExternalSolvedEntry[]) => Promise<number>;
   scheduleRevision: (
     problemId: string,
     dueAt: string,
@@ -278,6 +285,84 @@ export const useAdvancedDsaStore = create<AdvancedState>()((set, get) => {
 
     recordAttempt: async (problemId, input) => {
       await applyAttempt(problemId, input);
+    },
+
+    applyExternalSolves: async (entries) => {
+      const trackerId = get().trackerId;
+
+      if (!trackerId) {
+        throw new Error('Open the advanced tracker before importing progress.');
+      }
+
+      const byProblem = new Map<string, AdvancedExternalSolvedEntry>();
+
+      for (const entry of entries) {
+        const current = byProblem.get(entry.problemId);
+
+        if (!current || (entry.solvedAt ?? '') < (current.solvedAt ?? '')) {
+          byProblem.set(entry.problemId, entry);
+        }
+      }
+
+      const currentProgress = get().progress;
+      const targets = [...byProblem.values()].filter((entry) => {
+        const progress = currentProgress.get(entry.problemId);
+        return !(progress?.status === 'solved' && progress.solvedAt);
+      });
+
+      if (targets.length === 0) {
+        return 0;
+      }
+
+      const now = new Date().toISOString();
+
+      await Promise.all(
+        targets.map((entry) => {
+          const solvedAt = entry.solvedAt ?? now;
+          return upsertAdvancedProgress(trackerId, entry.problemId, {
+            status: 'solved',
+            lastAttemptedAt: solvedAt,
+            solvedAt,
+          });
+        }),
+      );
+
+      await Promise.all(
+        targets.map((entry) =>
+          createAdvancedAttempt(
+            trackerId,
+            entry.problemId,
+            {
+              ...emptyAttemptInput('solved'),
+              notes: entry.note ?? 'Imported solved submission.',
+            },
+            entry.solvedAt ?? now,
+          ),
+        ),
+      );
+
+      const scheduled = new Set(
+        get()
+          .revisions.filter((revision) => revision.status === 'scheduled')
+          .map((revision) => revision.problemId),
+      );
+      const revisionTargets = targets.filter((entry) => !scheduled.has(entry.problemId));
+      const plan = planFirstRevision(get().settings.revisionIntervals);
+
+      await Promise.all(
+        revisionTargets.map((entry) =>
+          saveAdvancedScheduledRevision({
+            userTrackerId: trackerId,
+            problemId: entry.problemId,
+            dueAt: plan.dueAt,
+            intervalDays: plan.intervalDays,
+            intervalIndex: plan.intervalIndex,
+          }),
+        ),
+      );
+
+      await refreshSnapshot(trackerId);
+      return targets.length;
     },
 
     scheduleRevision: async (problemId, dueAt, intervalDays, intervalIndex) => {

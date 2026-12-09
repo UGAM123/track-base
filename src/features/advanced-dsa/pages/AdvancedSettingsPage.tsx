@@ -9,6 +9,7 @@ import { SectionCard } from '@/components/ui/SectionCard';
 import { AdvancedProviderPanel } from '../components/AdvancedProviderPanel';
 import { AdvancedRevisionSettingsForm } from '../components/AdvancedRevisionSettingsForm';
 import { ADVANCED_DSA_TRACKER_NAME, ADVANCED_ROUTES } from '../constants';
+import { AdvancedIntegrationsPanel } from '../integrations/components/AdvancedIntegrationsPanel';
 import { collectCategories, flattenRoadmapProblems } from '../lib/progress';
 import { useAdvancedDsaStore } from '../store';
 
@@ -66,11 +67,13 @@ export function AdvancedSettingsPage() {
             </div>
           </dl>
           <p className="mt-4 text-xs leading-5 text-muted">
-            Roadmap content is shared and read-only. Progress, attempts, revisions, and settings are
-            private to your tracker.
+            Roadmap content is shared and read-only. Progress, attempts, revisions, settings, and
+            integration imports are private to your tracker.
           </p>
         </SectionCard>
       </div>
+
+      <AdvancedIntegrationsPanel />
 
       <AdvancedProviderPanel />
 
@@ -86,9 +89,10 @@ export function AdvancedSettingsPage() {
               your own tracker snapshot.
             </p>
             <p>
-              Provider references are public problem links and ids only. No usernames, passwords,
-              cookies, or access tokens are stored. The module stays fully usable offline with
-              manual entry.
+              Optional LeetCode sync associates only a public username and public submission
+              summaries — never passwords, session cookies, or access tokens — and keeps every
+              import pending until you explicitly accept it. Non-LeetCode problems (CSES,
+              Codeforces, AtCoder) and offline workflows remain fully usable via manual entry.
             </p>
           </div>
         </div>
