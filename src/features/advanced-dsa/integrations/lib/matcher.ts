@@ -8,6 +8,7 @@ export interface MatchableProblem {
   slug: string;
   title: string;
   problemNumber: string | null;
+  aliases?: string[];
 }
 
 export interface ProblemMatch {
@@ -23,7 +24,7 @@ export interface MatchedSubmission {
 
 export interface RoadmapSelection {
   selected: MatchedSubmission[];
-  /** Accepted submissions that did not match any LeetCode problem in the advanced roadmap. */
+  /** Accepted submissions that did not match any problem for the active provider in the roadmap. */
   unmatched: number;
 }
 
@@ -39,13 +40,38 @@ export interface RoadmapPlatformCoverage {
   otherPlatforms: RoadmapPlatformBreakdown[];
 }
 
+export interface ProviderRoadmapCoverage {
+  providerId: string;
+  totalCount: number;
+  providerCount: number;
+  otherCount: number;
+  otherPlatforms: RoadmapPlatformBreakdown[];
+}
+
+function normalizeProviderKey(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, '-');
+}
+
+export function isProviderRoadmapProblem(
+  problem: Pick<AdvancedProblem, 'platform' | 'sources'>,
+  providerId: string,
+): boolean {
+  const target = normalizeProviderKey(providerId);
+
+  if (!target) {
+    return false;
+  }
+
+  return (
+    normalizeProviderKey(problem.platform) === target ||
+    problem.sources.some((source) => normalizeProviderKey(source.providerId) === target)
+  );
+}
+
 export function isLeetCodeRoadmapProblem(
   problem: Pick<AdvancedProblem, 'platform' | 'sources'>,
 ): boolean {
-  return (
-    problem.platform.trim().toLowerCase() === 'leetcode' ||
-    problem.sources.some((source) => source.providerId.toLowerCase() === 'leetcode')
-  );
+  return isProviderRoadmapProblem(problem, 'leetcode');
 }
 
 function extractSlugFromLeetCodeUrl(url: string | null | undefined): string | null {
@@ -57,50 +83,157 @@ function extractSlugFromLeetCodeUrl(url: string | null | undefined): string | nu
   return match ? match[1].toLowerCase() : null;
 }
 
+function extractCsesTaskIdFromUrl(url: string | null | undefined): string | null {
+  if (!url) {
+    return null;
+  }
+
+  const match = url.match(/cses\.fi\/problemset\/task\/(\d+)/i);
+  return match ? match[1] : null;
+}
+
+function extractCodeforcesCodeFromUrl(url: string | null | undefined): string | null {
+  if (!url) {
+    return null;
+  }
+
+  const match = url.match(
+    /codeforces\.com\/(?:problemset\/problem|contest)\/(\d+)\/(?:problem\/)?([A-Za-z]\d?)/i,
+  );
+  return match ? `${match[1]}${match[2].toUpperCase()}` : null;
+}
+
+function extractAtCoderTaskFromUrl(url: string | null | undefined): string | null {
+  if (!url) {
+    return null;
+  }
+
+  const match = url.match(/atcoder\.jp\/contests\/[a-z0-9_-]+\/tasks\/([a-z0-9_-]+)/i);
+  return match ? match[1].toLowerCase() : null;
+}
+
+/**
+ * Extracts only the problems belonging to `providerId` from the multi-platform
+ * Advanced DSA roadmap so task numbers and titles never collide across platforms.
+ */
+export function extractProviderRoadmapProblems(
+  problems: AdvancedProblem[],
+  providerId: string,
+): MatchableProblem[] {
+  const target = normalizeProviderKey(providerId);
+
+  return problems
+    .filter((problem) => isProviderRoadmapProblem(problem, target))
+    .map((problem) => {
+      const source = problem.sources.find(
+        (item) => normalizeProviderKey(item.providerId) === target,
+      );
+      const isPrimary = normalizeProviderKey(problem.platform) === target;
+      const primaryExternalId = isPrimary ? problem.externalId.trim() : '';
+      const sourceExternalId = source?.externalId.trim() ?? '';
+
+      if (target === 'leetcode') {
+        const rawNumber = /^\d+$/.test(primaryExternalId)
+          ? primaryExternalId
+          : /^\d+$/.test(sourceExternalId)
+            ? sourceExternalId
+            : null;
+
+        const slug =
+          extractSlugFromLeetCodeUrl(source?.url) ??
+          extractSlugFromLeetCodeUrl(problem.url) ??
+          (sourceExternalId && !/^\d+$/.test(sourceExternalId)
+            ? sourceExternalId.toLowerCase()
+            : problem.slug);
+
+        return {
+          id: problem.id,
+          slug,
+          title: problem.title,
+          problemNumber: rawNumber,
+        };
+      }
+
+      if (target === 'cses') {
+        const taskId =
+          (/^\d+$/.test(primaryExternalId) ? primaryExternalId : null) ??
+          (/^\d+$/.test(sourceExternalId) ? sourceExternalId : null) ??
+          extractCsesTaskIdFromUrl(source?.url) ??
+          extractCsesTaskIdFromUrl(problem.url);
+
+        return {
+          id: problem.id,
+          slug: problem.slug,
+          title: problem.title,
+          problemNumber: taskId,
+          aliases: taskId ? [`cses-${taskId}`] : [],
+        };
+      }
+
+      if (target === 'codeforces') {
+        const codeCandidate = primaryExternalId || sourceExternalId;
+        const compactMatch = codeCandidate.match(/^(\d{1,6})\s*\/?\s*([A-Za-z]\d?)$/);
+        const problemCode = compactMatch
+          ? `${compactMatch[1]}${compactMatch[2].toUpperCase()}`
+          : (extractCodeforcesCodeFromUrl(source?.url) ??
+            extractCodeforcesCodeFromUrl(problem.url));
+
+        return {
+          id: problem.id,
+          slug: problem.slug,
+          title: problem.title,
+          problemNumber: problemCode,
+          aliases: problemCode ? [problemCode.toLowerCase()] : [],
+        };
+      }
+
+      if (target === 'atcoder') {
+        const rawTask =
+          primaryExternalId.toLowerCase() ||
+          sourceExternalId.toLowerCase() ||
+          extractAtCoderTaskFromUrl(source?.url) ||
+          extractAtCoderTaskFromUrl(problem.url) ||
+          null;
+
+        return {
+          id: problem.id,
+          slug: problem.slug,
+          title: problem.title,
+          problemNumber: rawTask,
+          aliases: rawTask ? [rawTask, normalizeImportSlug(rawTask)] : [],
+        };
+      }
+
+      const fallbackId = primaryExternalId || sourceExternalId || null;
+      return {
+        id: problem.id,
+        slug: problem.slug,
+        title: problem.title,
+        problemNumber: fallbackId,
+        aliases: fallbackId ? [normalizeImportSlug(fallbackId)] : [],
+      };
+    });
+}
+
 /**
  * Extracts only the LeetCode-backed problems from the multi-platform Advanced DSA
  * roadmap so CSES, Codeforces, and AtCoder task numbers/titles never collide with
  * LeetCode submission imports.
  */
 export function extractLeetCodeRoadmapProblems(problems: AdvancedProblem[]): MatchableProblem[] {
-  return problems.filter(isLeetCodeRoadmapProblem).map((problem) => {
-    const leetCodeSource = problem.sources.find(
-      (source) => source.providerId.toLowerCase() === 'leetcode',
-    );
-    const isPrimaryLeetCode = problem.platform.trim().toLowerCase() === 'leetcode';
-
-    const rawNumber =
-      isPrimaryLeetCode && /^\d+$/.test(problem.externalId.trim())
-        ? problem.externalId.trim()
-        : leetCodeSource && /^\d+$/.test(leetCodeSource.externalId.trim())
-          ? leetCodeSource.externalId.trim()
-          : null;
-
-    const slug =
-      extractSlugFromLeetCodeUrl(leetCodeSource?.url) ??
-      extractSlugFromLeetCodeUrl(problem.url) ??
-      (leetCodeSource && !/^\d+$/.test(leetCodeSource.externalId.trim())
-        ? leetCodeSource.externalId.trim().toLowerCase()
-        : problem.slug);
-
-    return {
-      id: problem.id,
-      slug,
-      title: problem.title,
-      problemNumber: rawNumber,
-    };
-  });
+  return extractProviderRoadmapProblems(problems, 'leetcode');
 }
 
-export function summarizeRoadmapPlatformCoverage(
+export function summarizeProviderRoadmapCoverage(
   problems: Pick<AdvancedProblem, 'platform' | 'sources'>[],
-): RoadmapPlatformCoverage {
-  let leetCodeCount = 0;
+  providerId: string,
+): ProviderRoadmapCoverage {
+  let providerCount = 0;
   const otherCounts = new Map<string, number>();
 
   for (const problem of problems) {
-    if (isLeetCodeRoadmapProblem(problem)) {
-      leetCodeCount += 1;
+    if (isProviderRoadmapProblem(problem, providerId)) {
+      providerCount += 1;
       continue;
     }
 
@@ -113,10 +246,24 @@ export function summarizeRoadmapPlatformCoverage(
     .sort((a, b) => b.count - a.count || a.platform.localeCompare(b.platform));
 
   return {
+    providerId,
     totalCount: problems.length,
-    leetCodeCount,
-    nonLeetCodeCount: problems.length - leetCodeCount,
+    providerCount,
+    otherCount: problems.length - providerCount,
     otherPlatforms,
+  };
+}
+
+export function summarizeRoadmapPlatformCoverage(
+  problems: Pick<AdvancedProblem, 'platform' | 'sources'>[],
+): RoadmapPlatformCoverage {
+  const summary = summarizeProviderRoadmapCoverage(problems, 'leetcode');
+
+  return {
+    totalCount: summary.totalCount,
+    leetCodeCount: summary.providerCount,
+    nonLeetCodeCount: summary.otherCount,
+    otherPlatforms: summary.otherPlatforms,
   };
 }
 
@@ -126,6 +273,10 @@ export function normalizeImportTitle(value: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
+}
+
+function stripProblemIndexPrefix(value: string): string {
+  return value.replace(/^[A-Za-z]\d?\s*[-–—.:]\s+/, '').trim();
 }
 
 export function normalizeImportSlug(value: string): string {
@@ -149,14 +300,24 @@ function normalizeNumber(value: string | null | undefined): string | null {
     return null;
   }
 
-  return /^\d+$/.test(trimmed) ? String(Number(trimmed)) : trimmed.toLowerCase();
+  if (/^\d+$/.test(trimmed)) {
+    return String(Number(trimmed));
+  }
+
+  const cfSlashMatch = trimmed.match(/^(\d{1,6})\s*\/\s*([A-Za-z]\d?)$/);
+
+  if (cfSlashMatch) {
+    return `${Number(cfSlashMatch[1])}${cfSlashMatch[2].toLowerCase()}`;
+  }
+
+  return trimmed.toLowerCase();
 }
 
 const NO_MATCH: ProblemMatch = { problemId: null, confidence: 'none' };
 
 /**
- * Builds an index-backed matcher over LeetCode roadmap problems. Problem numbers,
- * slugs, and exact normalized titles are indexed in priority order.
+ * Builds an index-backed matcher over provider-scoped roadmap problems. Problem
+ * numbers/codes, slugs/aliases, and exact normalized titles are indexed in priority order.
  */
 export function createProblemMatcher(
   problems: MatchableProblem[],
@@ -168,14 +329,30 @@ export function createProblemMatcher(
   for (const problem of problems) {
     const number = normalizeNumber(problem.problemNumber);
 
-    if (number && !byNumber.has(number)) {
-      byNumber.set(number, problem.id);
+    if (number) {
+      if (!byNumber.has(number)) {
+        byNumber.set(number, problem.id);
+      }
+
+      const hyphenNumber = normalizeImportSlug(number);
+      if (hyphenNumber && !byNumber.has(hyphenNumber)) {
+        byNumber.set(hyphenNumber, problem.id);
+      }
     }
 
-    const slug = normalizeImportSlug(problem.slug);
+    const slugCandidates = [problem.slug, ...(problem.aliases ?? [])];
 
-    if (slug && !bySlug.has(slug)) {
-      bySlug.set(slug, problem.id);
+    for (const candidate of slugCandidates) {
+      const normalized = normalizeImportSlug(candidate);
+
+      if (normalized && !bySlug.has(normalized)) {
+        bySlug.set(normalized, problem.id);
+      }
+
+      const rawLower = candidate.trim().toLowerCase();
+      if (rawLower && !bySlug.has(rawLower)) {
+        bySlug.set(rawLower, problem.id);
+      }
     }
 
     const title = normalizeImportTitle(problem.title);
@@ -189,20 +366,29 @@ export function createProblemMatcher(
     const number = normalizeNumber(submission.number);
 
     if (number) {
-      const problemId = byNumber.get(number);
+      const problemId = byNumber.get(number) ?? byNumber.get(normalizeImportSlug(number));
 
       if (problemId) {
         return { problemId, confidence: 'exact' };
       }
     }
 
-    const slug = normalizeImportSlug(submission.slug);
+    const rawSlug = submission.slug.trim().toLowerCase();
+    const normalizedSlug = normalizeImportSlug(submission.slug);
 
-    if (slug) {
-      const problemId = bySlug.get(slug);
+    if (rawSlug && byNumber.has(rawSlug)) {
+      return { problemId: byNumber.get(rawSlug) as string, confidence: 'exact' };
+    }
 
-      if (problemId) {
-        return { problemId, confidence: 'slug' };
+    if (normalizedSlug) {
+      const bySlugId = bySlug.get(rawSlug) ?? bySlug.get(normalizedSlug);
+
+      if (bySlugId) {
+        return { problemId: bySlugId, confidence: 'slug' };
+      }
+
+      if (byNumber.has(normalizedSlug)) {
+        return { problemId: byNumber.get(normalizedSlug) as string, confidence: 'exact' };
       }
     }
 
@@ -213,6 +399,12 @@ export function createProblemMatcher(
 
       if (problemId) {
         return { problemId, confidence: 'title' };
+      }
+
+      const stripped = normalizeImportTitle(stripProblemIndexPrefix(submission.title));
+
+      if (stripped && byTitle.has(stripped)) {
+        return { problemId: byTitle.get(stripped) as string, confidence: 'title' };
       }
     }
 
@@ -229,7 +421,7 @@ export function matchSubmissions(
 }
 
 /**
- * Keeps only submissions that match a LeetCode problem in the advanced roadmap,
+ * Keeps only submissions that match a problem in the provided roadmap subset,
  * and only the newest submission for each problem.
  */
 export function selectRoadmapSubmissions(

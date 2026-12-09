@@ -29,8 +29,9 @@ settings, the independent advanced tracker, and a broader test suite.
   trend, activity trend, topic completion, difficulty balance, attempt success rate, revision
   completion rate, weak topics, and consistency streaks.
 - **Optional LeetCode integration**: public username association, public profile lookup and
-  submission sync through an optional Supabase Edge Function proxy, roadmap matching, mandatory
-  manual verification, and sync history.
+  submission sync through an optional Supabase Edge Function proxy, roadmap matching, optional
+  auto-sync (to automatically sync and mark matched problems solved without manual review), and
+  sync history.
 - **Manual import** that always works without contacting LeetCode or deploying the proxy.
 - **Advanced DSA roadmap** seeded across 7 phases / 33 categories / 60 curated problems, with
   internal difficulty (`Advanced`, `Very Advanced`, `Expert`), multi-category tagging, techniques,
@@ -198,6 +199,11 @@ The migrations are in `supabase/migrations` and must be applied in filename orde
    helper, indexes, and RLS.
 7. `20261209090100_seed_advanced_dsa_roadmap.sql` — idempotent advanced seed: 7 phases, 33
    categories, 60 problems, category mappings, provider sources, and a cross-tracker duplicate guard.
+8. `20261209100000_add_advanced_dsa_integrations.sql` — optional advanced LeetCode integration
+   tables (`advanced_integration_accounts`, `advanced_integration_sync_runs`,
+   `advanced_integration_imports`) with RLS.
+9. `20261209110000_add_integration_auto_sync.sql` — optional `auto_sync` flag on
+   `dsa_integration_accounts` and `advanced_integration_accounts`.
 
 **Option A — Supabase CLI (recommended)**
 
@@ -420,8 +426,11 @@ manual import. The tracker itself is unaffected.
 - Keeps only submissions that match the seeded roadmap, with the newest submission per problem.
   Solved problems outside the roadmap are reported and ignored.
 - Matches submissions against the seeded roadmap by problem number, then slug, then normalized title.
-- Stores imports as `pending` and shows a review queue. The user can change the match, ignore a row,
-  accept one row, or **Accept all** matched imports at once.
+- Stores imports as `pending` by default and shows a review queue. The user can change the match,
+  ignore a row, accept one row, or **Accept all** matched imports at once.
+- Supports an optional **Auto-sync solved problems** toggle: when enabled by the user, TrackBase
+  automatically syncs the saved username when opening the tracker (or saving/enabling) and marks
+  matched roadmap problems solved without manual approval.
 - Applies only user-verified, accepted, matched imports. Applying marks the problem solved through the
   normal DSA workflow, writes an attempt, and schedules the first revision when needed.
 - Records sync history with status, counts, and error codes.

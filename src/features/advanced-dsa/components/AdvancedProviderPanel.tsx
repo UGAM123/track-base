@@ -215,9 +215,10 @@ export function AdvancedProviderPanel() {
         </div>
 
         <p className="text-xs leading-5 text-muted">
-          Automatic lookup is best-effort and read-only. LeetCode, CSES, and AtCoder are tracked by
-          link or manual id; Codeforces exposes a documented public problemset API. No usernames,
-          passwords, cookies, or tokens are required for the manual workflow.
+          Problem-metadata lookup is best-effort and read-only. Codeforces exposes an official
+          public problemset API; LeetCode and AtCoder support optional public username sync in the
+          integrations panel above, while CSES stays manual-only. No passwords, cookies, or tokens
+          are ever requested.
         </p>
       </div>
     </SectionCard>

@@ -9,8 +9,9 @@ project:
 4. `20261206100100_seed_dsa_roadmap.sql`
 5. `20261206110000_add_dsa_integrations.sql`
 6. `20261209090000_create_advanced_dsa_tracker.sql`
-7. `20261209090100_seed_advanced_dsa_roadmap.sql`
-8. `20261209100000_add_advanced_dsa_integrations.sql`
+7. `20261209090100_seed_advanced_dsa_roadmap.sql` — idempotent advanced seed + cross-tracker duplicate guard
+8. `20261209100000_add_advanced_dsa_integrations.sql` — optional advanced LeetCode integration tables
+9. `20261209110000_add_integration_auto_sync.sql` — optional `auto_sync` preference on integration accounts
 
 Using the Supabase CLI:
 
