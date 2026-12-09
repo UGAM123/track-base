@@ -50,6 +50,9 @@ function readDifficulty(value: unknown): string | null {
   }
 
   if (isRecord(value)) {
+    if (value.level === 1 || value.level === '1') return 'Easy';
+    if (value.level === 2 || value.level === '2') return 'Medium';
+    if (value.level === 3 || value.level === '3') return 'Hard';
     return readString(value.level, value.name);
   }
 
@@ -535,7 +538,40 @@ export function parseManualImport(
 
     let entries: unknown[];
 
-    if (Array.isArray(parsed)) {
+    if (isRecord(parsed) && Array.isArray(parsed.stat_status_pairs)) {
+      const acEntries = parsed.stat_status_pairs.flatMap((pair) => {
+        if (!isRecord(pair)) {
+          return [];
+        }
+
+        const pairStatus = typeof pair.status === 'string' ? pair.status.trim().toLowerCase() : '';
+        if (pairStatus !== 'ac') {
+          return [];
+        }
+
+        const stat = isRecord(pair.stat) ? pair.stat : null;
+        return [
+          {
+            titleSlug: stat?.question__title_slug ?? pair.titleSlug ?? pair.slug,
+            title: stat?.question__title ?? pair.title,
+            frontendQuestionId: stat?.frontend_question_id ?? stat?.question_id,
+            difficulty: pair.difficulty,
+            status: 'Accepted',
+          },
+        ];
+      });
+
+      if (acEntries.length === 0) {
+        return {
+          submissions: [],
+          errors: [
+            'No solved problems ("status": "ac") were found in that LeetCode JSON. Sign in to leetcode.com in the same browser before opening leetcode.com/api/problems/all/.',
+          ],
+        };
+      }
+
+      entries = acEntries;
+    } else if (Array.isArray(parsed)) {
       entries = parsed;
     } else if (isRecord(parsed) && Array.isArray(parsed.submissions)) {
       entries = parsed.submissions;

@@ -100,6 +100,15 @@ describe('AdvancedIntegrationsPanel', () => {
     expect(screen.getByLabelText('LeetCode username')).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: /Auto-sync solved problems/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Manual import/i })).toBeEnabled();
+    expect(
+      screen.getAllByText(/~20 most recent accepted submissions/i).length,
+    ).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /How to get your full LeetCode solved JSON/i }),
+    );
+    expect(screen.getByText(/Import full LeetCode history \(beyond 20 AC\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/leetcode\.com\/api\/problems\/all\//i)).toBeInTheDocument();
   });
 
   it('toggles auto-sync for a saved LeetCode username', async () => {

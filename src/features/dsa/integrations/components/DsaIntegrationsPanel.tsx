@@ -32,6 +32,7 @@ import { isAcceptedStatus } from '../lib/manual-import';
 import { getIntegrationProvider } from '../registry';
 import { useIntegrationStore } from '../store';
 import { DsaManualImportDialog } from './DsaManualImportDialog';
+import { LeetCodeJsonHelpButton } from './LeetCodeJsonHelpButton';
 
 import type { DataTableColumn } from '@/components/ui/DataTable';
 import type { IntegrationImport, IntegrationSyncRun } from '../api';
@@ -616,18 +617,21 @@ export function DsaIntegrationsPanel() {
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
             <p className="text-xs leading-5 text-muted">
-              Lookups and syncs use the optional server-side proxy. If the proxy is unavailable,
-              manual import always works.
+              Public sync fetches only your ~20 most recent accepted submissions via the optional
+              proxy. To import older solved problems, use Manual import with your LeetCode JSON.
             </p>
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<UploadFileRounded fontSize="small" />}
-              onClick={() => setManualOpen(true)}
-              disabled={!account}
-            >
-              Manual import
-            </Button>
+            <div className="flex items-center gap-1.5">
+              <LeetCodeJsonHelpButton onOpenManualImport={() => setManualOpen(true)} />
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<UploadFileRounded fontSize="small" />}
+                onClick={() => setManualOpen(true)}
+                disabled={busy !== null}
+              >
+                Manual import
+              </Button>
+            </div>
           </div>
         </div>
       </SectionCard>

@@ -13,6 +13,7 @@ import {
 import { getErrorMessage } from '@/lib/errors';
 
 import { parseManualImport } from '../lib/manual-import';
+import { LeetCodeJsonHelpButton } from './LeetCodeJsonHelpButton';
 
 interface DsaManualImportDialogProps {
   open: boolean;
@@ -61,7 +62,10 @@ export function DsaManualImportDialog({ open, onClose, onSubmit }: DsaManualImpo
 
   return (
     <Dialog open={open} onClose={submitting ? undefined : onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Manual submission import</DialogTitle>
+      <DialogTitle className="flex items-center justify-between gap-2">
+        <span>Manual submission import</span>
+        <LeetCodeJsonHelpButton />
+      </DialogTitle>
       <DialogContent>
         <div className="flex flex-col gap-4 pt-2">
           <Alert severity="info">
@@ -83,7 +87,7 @@ export function DsaManualImportDialog({ open, onClose, onSubmit }: DsaManualImpo
               setError(null);
             }}
             slotProps={{ htmlInput: { spellCheck: false } }}
-            helperText="Accepted formats: titleSlug, #number title, or a JSON array of submission objects."
+            helperText="Accepted formats: leetcode.com/api/problems/all/ JSON, titleSlug, #number title, or a JSON array of submission objects."
           />
 
           {value.trim() && (

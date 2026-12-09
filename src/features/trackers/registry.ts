@@ -1,5 +1,6 @@
 import { advancedDsaTrackerModule } from '@/features/advanced-dsa/module';
 import { dsaTrackerModule } from '@/features/dsa/module';
+import { logicPuzzleTrackerModule } from '@/features/logic-puzzles/module';
 
 import type { TrackerModuleDefinition } from './types';
 
@@ -13,6 +14,7 @@ import type { TrackerModuleDefinition } from './types';
 export const trackerModules: readonly TrackerModuleDefinition[] = [
   dsaTrackerModule,
   advancedDsaTrackerModule,
+  logicPuzzleTrackerModule,
 ];
 
 const modulesById = new Map(trackerModules.map((module) => [module.id, module]));

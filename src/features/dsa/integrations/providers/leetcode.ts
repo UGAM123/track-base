@@ -166,6 +166,7 @@ export const leetCodeProvider: CodingPlatformProvider = {
   description:
     'Associate a public LeetCode username, look up public profile statistics, and import accepted submissions for manual verification.',
   limitations: [
+    'Public LeetCode sync returns at most your ~20 most recent accepted submissions (no pagination). Use Manual import with your logged-in LeetCode JSON to backfill older solved problems.',
     'Automatic lookups and syncs go through the optional leetcode-proxy Supabase Edge Function, because browsers cannot call LeetCode directly.',
     'The public LeetCode endpoint is undocumented and may change, rate-limit, or be unavailable.',
     'If the proxy is not deployed or LeetCode is unreachable, manual import always remains available.',

@@ -12,6 +12,8 @@ project:
 7. `20261209090100_seed_advanced_dsa_roadmap.sql` — idempotent advanced seed + cross-tracker duplicate guard
 8. `20261209100000_add_advanced_dsa_integrations.sql` — optional advanced LeetCode integration tables
 9. `20261209110000_add_integration_auto_sync.sql` — optional `auto_sync` preference on integration accounts
+10. `20261209120000_create_logic_puzzle_tracker.sql` — independent Logic Puzzle Tracker schema, ownership helpers, triggers, and RLS
+11. `20261209120100_seed_logic_puzzle_library.sql` — idempotent seed for 8 configurable categories, 33 logic puzzles, mappings, provenance sources, and duplicate guards
 
 Using the Supabase CLI:
 

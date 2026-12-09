@@ -100,4 +100,19 @@ describe('DsaIntegrationsPanel auto-sync', () => {
       expect(setAutoSync).toHaveBeenCalledWith(true);
     });
   });
+
+  it('displays the ~20 recent AC limit note and opens the JSON steps popup on info button click', () => {
+    render(<DsaIntegrationsPanel />);
+
+    expect(
+      screen.getAllByText(/~20 most recent accepted submissions/i).length,
+    ).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /How to get your full LeetCode solved JSON/i }),
+    );
+
+    expect(screen.getByText(/Import full LeetCode history \(beyond 20 AC\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/leetcode\.com\/api\/problems\/all\//i)).toBeInTheDocument();
+  });
 });

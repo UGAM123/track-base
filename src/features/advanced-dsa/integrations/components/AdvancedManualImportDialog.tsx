@@ -13,6 +13,7 @@ import {
 import { getErrorMessage } from '@/lib/errors';
 
 import { parseManualImport } from '../lib/manual-import';
+import { LeetCodeJsonHelpButton } from './LeetCodeJsonHelpButton';
 
 interface AdvancedManualImportDialogProps {
   open: boolean;
@@ -37,7 +38,7 @@ const PROVIDER_COPY: Record<string, ProviderManualCopy> = {
       'Paste accepted LeetCode submissions as JSON, URLs, or one problem per line. Only LeetCode problems in the Advanced DSA roadmap are matched in this tab. Nothing changes until you review and accept the imported rows (unless auto-sync is enabled).',
     fieldLabel: 'LeetCode submissions',
     helperText:
-      'Accepted formats: LeetCode URL, titleSlug, #number title, or a JSON array of submission objects.',
+      'Accepted formats: leetcode.com/api/problems/all/ JSON, LeetCode URL, titleSlug, #number title, or a JSON array of submission objects.',
     placeholder: `critical-connections-in-a-network
 #1192 Critical Connections in a Network
 { "titleSlug": "burst-balloons", "statusDisplay": "Accepted", "timestamp": 1765000000 }`,
@@ -128,7 +129,10 @@ export function AdvancedManualImportDialog({
 
   return (
     <Dialog open={open} onClose={submitting ? undefined : onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>{copy.title}</DialogTitle>
+      <DialogTitle className="flex items-center justify-between gap-2">
+        <span>{copy.title}</span>
+        {providerId === 'leetcode' && <LeetCodeJsonHelpButton />}
+      </DialogTitle>
       <DialogContent>
         <div className="flex flex-col gap-4 pt-2">
           <Alert severity="info">{copy.alert}</Alert>

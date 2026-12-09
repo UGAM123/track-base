@@ -33,6 +33,7 @@ import { extractProviderRoadmapProblems, summarizeProviderRoadmapCoverage } from
 import { getIntegrationProvider, integrationProviders, isManualOnlyProvider } from '../registry';
 import { useAdvancedIntegrationStore } from '../store';
 import { AdvancedManualImportDialog } from './AdvancedManualImportDialog';
+import { LeetCodeJsonHelpButton } from './LeetCodeJsonHelpButton';
 
 import type { DataTableColumn } from '@/components/ui/DataTable';
 import type { AdvancedIntegrationImport, AdvancedIntegrationSyncRun } from '../api';
@@ -71,7 +72,7 @@ function formatPlatformBreakdown(entries: { platform: string; count: number }[])
 
 function syncTransportHint(providerId: string): string {
   if (providerId === 'leetcode') {
-    return 'Lookups and syncs use the optional server-side proxy. If the proxy is unavailable, manual import always works.';
+    return 'Public sync fetches only your ~20 most recent accepted submissions via the optional proxy. To import older solved problems, use Manual import with your LeetCode JSON.';
   }
 
   if (providerId === 'codeforces') {
@@ -830,15 +831,20 @@ export function AdvancedIntegrationsPanel() {
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
                 <p className="text-xs leading-5 text-muted">{syncTransportHint(providerId)}</p>
-                <Button
-                  variant="outlined"
-                  size="small"
-                  startIcon={<UploadFileRounded fontSize="small" />}
-                  onClick={() => setManualOpen(true)}
-                  disabled={busy !== null}
-                >
-                  Manual import
-                </Button>
+                <div className="flex items-center gap-1.5">
+                  {providerId === 'leetcode' && (
+                    <LeetCodeJsonHelpButton onOpenManualImport={() => setManualOpen(true)} />
+                  )}
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    startIcon={<UploadFileRounded fontSize="small" />}
+                    onClick={() => setManualOpen(true)}
+                    disabled={busy !== null}
+                  >
+                    Manual import
+                  </Button>
+                </div>
               </div>
             </>
           )}

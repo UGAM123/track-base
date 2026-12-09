@@ -12,8 +12,19 @@ describe('tracker registry', () => {
     expect(module?.route).toBe('/trackers/dsa-learning');
   });
 
+  it('registers the Logic Puzzle Tracker as an independent module', () => {
+    const module = getTrackerModule('logic-puzzles');
+
+    expect(module).toBeDefined();
+    expect(module?.name).toBe('Logic Puzzle Tracker');
+    expect(module?.category).toBe('learning');
+    expect(module?.route).toBe('/trackers/logic-puzzles');
+  });
+
   it('can look a module up by route', () => {
     expect(getTrackerModuleByRoute('/trackers/dsa-learning')?.id).toBe('dsa-learning');
+    expect(getTrackerModuleByRoute('/trackers/advanced-dsa')?.id).toBe('advanced-dsa');
+    expect(getTrackerModuleByRoute('/trackers/logic-puzzles')?.id).toBe('logic-puzzles');
     expect(getTrackerModuleByRoute('/trackers/unknown')).toBeUndefined();
   });
 

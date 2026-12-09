@@ -120,4 +120,44 @@ describe('Advanced DSA manual LeetCode import', () => {
       'dp_s',
     ]);
   });
+
+  it('extracts only "ac" entries from leetcode.com/api/problems/all/ stat_status_pairs JSON', () => {
+    const result = parseManualImport(
+      JSON.stringify({
+        user_name: 'alice',
+        stat_status_pairs: [
+          {
+            stat: {
+              question_id: 1292,
+              frontend_question_id: 1192,
+              question__title: 'Critical Connections in a Network',
+              question__title_slug: 'critical-connections-in-a-network',
+            },
+            status: 'ac',
+            difficulty: { level: 3 },
+          },
+          {
+            stat: {
+              question_id: 312,
+              frontend_question_id: 312,
+              question__title: 'Burst Balloons',
+              question__title_slug: 'burst-balloons',
+            },
+            status: null,
+            difficulty: { level: 3 },
+          },
+        ],
+      }),
+      { now: fixedNow, providerId: 'leetcode' },
+    );
+
+    expect(result.errors).toEqual([]);
+    expect(result.submissions).toHaveLength(1);
+    expect(result.submissions[0]).toMatchObject({
+      slug: 'critical-connections-in-a-network',
+      number: '1192',
+      difficulty: 'Hard',
+      status: 'Accepted',
+    });
+  });
 });
