@@ -90,9 +90,10 @@ export function AdvancedSettingsPage() {
             </p>
             <p>
               Optional LeetCode sync associates only a public username and public submission
-              summaries — never passwords, session cookies, or access tokens — and keeps every
-              import pending until you explicitly accept it. Non-LeetCode problems (CSES,
-              Codeforces, AtCoder) and offline workflows remain fully usable via manual entry.
+              summaries — never passwords, session cookies, or access tokens — and keeps imports
+              pending until you accept them unless auto-sync is enabled. Non-LeetCode problems
+              (CSES, Codeforces, AtCoder) and offline workflows remain fully usable via manual
+              entry.
             </p>
           </div>
         </div>

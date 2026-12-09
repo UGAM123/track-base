@@ -4,6 +4,7 @@ import { ArrowBackRounded } from '@mui/icons-material';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 
 import { PageHeader } from '@/components/layout/PageHeader';
+import { useToastStore } from '@/components/feedback/toast-store';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { useTrackersStore } from '@/features/trackers/store';
@@ -17,6 +18,7 @@ import {
   ADVANCED_NAV_ITEMS,
   ADVANCED_ROUTES,
 } from '../constants';
+import { useAdvancedIntegrationStore } from '../integrations/store';
 import { useAdvancedDsaStore } from '../store';
 import { AdvancedOverviewPage } from './AdvancedOverviewPage';
 import { AdvancedProblemDetailPage } from './AdvancedProblemDetailPage';
@@ -38,10 +40,12 @@ export function AdvancedDsaTrackerLayout() {
   const loadTrackers = useTrackersStore((state) => state.load);
   const ensureTracker = useTrackersStore((state) => state.ensureTracker);
 
+  const showToast = useToastStore((state) => state.show);
   const advancedStatus = useAdvancedDsaStore((state) => state.status);
   const advancedError = useAdvancedDsaStore((state) => state.error);
   const loadAdvanced = useAdvancedDsaStore((state) => state.load);
   const reloadAdvanced = useAdvancedDsaStore((state) => state.reload);
+  const autoSyncAdvanced = useAdvancedIntegrationStore((state) => state.autoSyncIfNeeded);
 
   const [ensuring, setEnsuring] = useState(false);
   const [ensureError, setEnsureError] = useState<string | null>(null);
@@ -82,6 +86,41 @@ export function AdvancedDsaTrackerLayout() {
       void loadAdvanced(advancedUserTracker.id);
     }
   }, [advancedUserTracker, loadAdvanced]);
+
+  useEffect(() => {
+    if (!advancedUserTracker || advancedStatus !== 'ready') {
+      return;
+    }
+
+    let cancelled = false;
+
+    const triggerAutoSync = () => {
+      void autoSyncAdvanced(advancedUserTracker.id).then((outcome) => {
+        if (!cancelled && outcome && outcome.problemsSolved > 0) {
+          const username = useAdvancedIntegrationStore.getState().account?.username;
+          showToast(
+            `Auto-synced ${username ? `@${username}` : 'LeetCode'} · ${outcome.problemsSolved} problem${outcome.problemsSolved === 1 ? '' : 's'} marked solved.`,
+            'success',
+          );
+        }
+      });
+    };
+
+    triggerAutoSync();
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        triggerAutoSync();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [advancedUserTracker, advancedStatus, autoSyncAdvanced, showToast]);
 
   const header = (
     <PageHeader

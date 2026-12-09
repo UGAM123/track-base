@@ -416,6 +416,7 @@ export type Database = {
           external_username: string;
           display_name: string;
           profile_url: string | null;
+          auto_sync: boolean;
           last_profile_sync_at: string | null;
           last_synced_at: string | null;
           created_at: string;
@@ -428,6 +429,7 @@ export type Database = {
           external_username: string;
           display_name?: string;
           profile_url?: string | null;
+          auto_sync?: boolean;
           last_profile_sync_at?: string | null;
           last_synced_at?: string | null;
           created_at?: string;
@@ -440,6 +442,7 @@ export type Database = {
           external_username?: string;
           display_name?: string;
           profile_url?: string | null;
+          auto_sync?: boolean;
           last_profile_sync_at?: string | null;
           last_synced_at?: string | null;
           created_at?: string;
@@ -905,6 +908,7 @@ export type Database = {
           external_username: string;
           display_name: string;
           profile_url: string | null;
+          auto_sync: boolean;
           last_profile_sync_at: string | null;
           last_synced_at: string | null;
           created_at: string;
@@ -917,6 +921,7 @@ export type Database = {
           external_username: string;
           display_name?: string;
           profile_url?: string | null;
+          auto_sync?: boolean;
           last_profile_sync_at?: string | null;
           last_synced_at?: string | null;
           created_at?: string;
@@ -929,6 +934,7 @@ export type Database = {
           external_username?: string;
           display_name?: string;
           profile_url?: string | null;
+          auto_sync?: boolean;
           last_profile_sync_at?: string | null;
           last_synced_at?: string | null;
           created_at?: string;

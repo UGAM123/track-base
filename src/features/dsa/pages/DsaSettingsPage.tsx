@@ -90,7 +90,7 @@ export function DsaSettingsPage() {
             </p>
             <p>
               Integration username associations never include passwords, cookies, or access tokens.
-              Imported submissions remain pending until you explicitly apply them.
+              Imported submissions remain pending until you accept them unless auto-sync is enabled.
             </p>
           </div>
         </div>

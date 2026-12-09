@@ -161,11 +161,13 @@ DSA behavior:
   replaces the active revision.
 - The trackable set is the seeded roadmap. There is no user-created problem workflow.
 - Optional LeetCode import lives under `src/features/dsa/integrations/`. It only uses a public
-  username and public submissions, keeps imports pending until manual review, and always offers a
-  local manual-import fallback. Automatic lookup/sync goes through the optional
-  `supabase/functions/leetcode-proxy` Edge Function (browser CORS blocks direct LeetCode calls).
-  Only accepted submissions that match a seeded roadmap problem are stored, newest per problem;
-  the review queue defaults to roadmap matches and supports one-click accept-all.
+  username and public submissions, keeps imports pending until manual review unless the user
+  enables per-tracker `auto_sync` (which automatically syncs the saved username and marks matched
+  roadmap problems solved without manual approval), and always offers a local manual-import
+  fallback. Automatic lookup/sync goes through the optional `supabase/functions/leetcode-proxy`
+  Edge Function (browser CORS blocks direct LeetCode calls). Only accepted submissions that match a
+  seeded roadmap problem are stored, newest per problem; the review queue defaults to roadmap
+  matches and supports one-click accept-all.
   No credentials are stored. Manual import works when the function is not deployed.
 
 ## Advanced DSA module
@@ -201,11 +203,13 @@ Advanced behavior:
   `advanced_settings`.
 - Attempts are immutable and store approach, solution, notes, time/space complexity, minutes spent,
   hints used, and solved-independently. Progress mirrors the latest values.
-- Providers are optional. LeetCode supports optional public username sync and manual submission
-  import for the LeetCode problems in the advanced roadmap (via `leetcode-proxy` + review queue,
-  with an explicit notice that CSES, Codeforces, and AtCoder problems are tracked manually);
-  Codeforces may also refresh problem metadata through its documented read-only
-  `problemset.problems` API. The module works fully offline and stores no credentials.
+- Providers are optional. LeetCode supports optional public username sync (including optional
+  per-tracker `auto_sync` to auto-mark matched LeetCode problems solved without manual approval)
+  and manual submission import for the LeetCode problems in the advanced roadmap (via
+  `leetcode-proxy` + review queue, with an explicit notice that CSES, Codeforces, and AtCoder
+  problems are tracked manually); Codeforces may also refresh problem metadata through its
+  documented read-only `problemset.problems` API. The module works fully offline and stores no
+  credentials.
 - The trackable set is the seeded advanced roadmap; there is no user-created problem workflow.
 - The seed migration raises an exception if any advanced problem collides with an existing
   `dsa_problems` row by platform+number, slug, normalized title, or URL. Do not weaken this guard.
@@ -222,6 +226,7 @@ Migrations must be applied in filename order:
 6. `20261209090000_create_advanced_dsa_tracker.sql` — advanced tracker tables, helper, triggers, RLS
 7. `20261209090100_seed_advanced_dsa_roadmap.sql` — idempotent advanced seed + duplicate guard
 8. `20261209100000_add_advanced_dsa_integrations.sql` — optional advanced integration accounts, sync history, imports
+9. `20261209110000_add_integration_auto_sync.sql` — optional `auto_sync` boolean on `dsa_integration_accounts` and `advanced_integration_accounts`
 
 Global roadmap content (select-only for authenticated users):
 
