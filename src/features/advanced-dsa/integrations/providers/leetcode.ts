@@ -152,10 +152,12 @@ function assertUsername(username: string): string {
 export const leetCodeProvider: CodingPlatformProvider = {
   id: LEETCODE_PROVIDER_ID,
   name: 'LeetCode',
+  usernameLabel: 'LeetCode username',
   description:
     'Associate a public LeetCode username, look up public profile statistics, and import accepted submissions for the LeetCode problems in the Advanced DSA roadmap.',
   limitations: [
-    'Only LeetCode problems in the Advanced DSA roadmap can be synced here; CSES, Codeforces, and AtCoder problems are tracked manually.',
+    'Only LeetCode problems in the Advanced DSA roadmap are matched in this tab; switch provider tabs above for Codeforces, AtCoder, or CSES.',
+    'Public LeetCode sync returns at most your ~20 most recent accepted submissions (no pagination). Use Manual import with your logged-in LeetCode JSON to backfill older solved problems.',
     'Automatic lookups and syncs go through the optional leetcode-proxy Supabase Edge Function, because browsers cannot call LeetCode directly.',
     'The public LeetCode endpoint is undocumented and may change, rate-limit, or be unavailable.',
     'If the proxy is not deployed or LeetCode is unreachable, manual import always remains available.',
@@ -183,7 +185,7 @@ export const leetCodeProvider: CodingPlatformProvider = {
 
     return profile;
   },
-  async fetchSubmissions(username, limit = 50) {
+  async fetchSubmissions(username, limit = 100) {
     const safeUsername = assertUsername(username);
     const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 100);
     const data = await invokeLeetCodeProxy<LeetCodeSubmissionResponse>({

@@ -1053,6 +1053,363 @@ export type Database = {
         };
         Relationships: [];
       };
+      logic_puzzle_categories: {
+        Row: {
+          id: string;
+          user_tracker_id: string | null;
+          slug: string;
+          title: string;
+          description: string;
+          example_topics: string[];
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_tracker_id?: string | null;
+          slug: string;
+          title: string;
+          description?: string;
+          example_topics?: string[];
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_tracker_id?: string | null;
+          slug?: string;
+          title?: string;
+          description?: string;
+          example_topics?: string[];
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      logic_puzzles: {
+        Row: {
+          id: string;
+          user_tracker_id: string | null;
+          primary_category_id: string;
+          slug: string;
+          title: string;
+          summary: string;
+          statement: string;
+          difficulty: Database['public']['Enums']['logic_puzzle_difficulty'];
+          puzzle_type: string;
+          provenance: Database['public']['Enums']['logic_puzzle_provenance'];
+          source_platform: string;
+          source_url: string | null;
+          constraints_assumptions: string[];
+          expected_answer_format: string;
+          canonical_answer: string;
+          accepted_answers: string[];
+          hints: string[];
+          solution_explanation: string;
+          estimated_minutes: number | null;
+          related_puzzle_slugs: string[];
+          tags: string[];
+          workspace_type: Database['public']['Enums']['logic_puzzle_workspace_type'];
+          visual_prompt: string | null;
+          workspace_config: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_tracker_id?: string | null;
+          primary_category_id: string;
+          slug: string;
+          title: string;
+          summary?: string;
+          statement: string;
+          difficulty: Database['public']['Enums']['logic_puzzle_difficulty'];
+          puzzle_type: string;
+          provenance?: Database['public']['Enums']['logic_puzzle_provenance'];
+          source_platform?: string;
+          source_url?: string | null;
+          constraints_assumptions?: string[];
+          expected_answer_format?: string;
+          canonical_answer?: string;
+          accepted_answers?: string[];
+          hints?: string[];
+          solution_explanation?: string;
+          estimated_minutes?: number | null;
+          related_puzzle_slugs?: string[];
+          tags?: string[];
+          workspace_type?: Database['public']['Enums']['logic_puzzle_workspace_type'];
+          visual_prompt?: string | null;
+          workspace_config?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_tracker_id?: string | null;
+          primary_category_id?: string;
+          slug?: string;
+          title?: string;
+          summary?: string;
+          statement?: string;
+          difficulty?: Database['public']['Enums']['logic_puzzle_difficulty'];
+          puzzle_type?: string;
+          provenance?: Database['public']['Enums']['logic_puzzle_provenance'];
+          source_platform?: string;
+          source_url?: string | null;
+          constraints_assumptions?: string[];
+          expected_answer_format?: string;
+          canonical_answer?: string;
+          accepted_answers?: string[];
+          hints?: string[];
+          solution_explanation?: string;
+          estimated_minutes?: number | null;
+          related_puzzle_slugs?: string[];
+          tags?: string[];
+          workspace_type?: Database['public']['Enums']['logic_puzzle_workspace_type'];
+          visual_prompt?: string | null;
+          workspace_config?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      logic_puzzle_category_mapping: {
+        Row: {
+          puzzle_id: string;
+          category_id: string;
+          sort_order: number;
+          created_at: string;
+        };
+        Insert: {
+          puzzle_id: string;
+          category_id: string;
+          sort_order?: number;
+          created_at?: string;
+        };
+        Update: {
+          puzzle_id?: string;
+          category_id?: string;
+          sort_order?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      logic_puzzle_sources: {
+        Row: {
+          id: string;
+          puzzle_id: string;
+          source_id: string;
+          source_label: string;
+          provenance: Database['public']['Enums']['logic_puzzle_provenance'];
+          url: string | null;
+          attribution_note: string;
+          is_primary: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          puzzle_id: string;
+          source_id: string;
+          source_label: string;
+          provenance?: Database['public']['Enums']['logic_puzzle_provenance'];
+          url?: string | null;
+          attribution_note?: string;
+          is_primary?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          puzzle_id?: string;
+          source_id?: string;
+          source_label?: string;
+          provenance?: Database['public']['Enums']['logic_puzzle_provenance'];
+          url?: string | null;
+          attribution_note?: string;
+          is_primary?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      logic_puzzle_settings: {
+        Row: {
+          user_tracker_id: string;
+          revision_intervals: number[];
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_tracker_id: string;
+          revision_intervals?: number[];
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_tracker_id?: string;
+          revision_intervals?: number[];
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      logic_puzzle_progress: {
+        Row: {
+          id: string;
+          user_tracker_id: string;
+          puzzle_id: string;
+          status: Database['public']['Enums']['logic_puzzle_status'];
+          reasoning_draft: string;
+          workspace_state: Json;
+          submitted_answer: string;
+          is_correct: boolean | null;
+          hints_revealed: number;
+          hints_used: number;
+          time_spent_minutes: number | null;
+          solved_independently: boolean;
+          solution_revealed: boolean;
+          notes: string;
+          last_attempted_at: string | null;
+          solved_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_tracker_id: string;
+          puzzle_id: string;
+          status?: Database['public']['Enums']['logic_puzzle_status'];
+          reasoning_draft?: string;
+          workspace_state?: Json;
+          submitted_answer?: string;
+          is_correct?: boolean | null;
+          hints_revealed?: number;
+          hints_used?: number;
+          time_spent_minutes?: number | null;
+          solved_independently?: boolean;
+          solution_revealed?: boolean;
+          notes?: string;
+          last_attempted_at?: string | null;
+          solved_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_tracker_id?: string;
+          puzzle_id?: string;
+          status?: Database['public']['Enums']['logic_puzzle_status'];
+          reasoning_draft?: string;
+          workspace_state?: Json;
+          submitted_answer?: string;
+          is_correct?: boolean | null;
+          hints_revealed?: number;
+          hints_used?: number;
+          time_spent_minutes?: number | null;
+          solved_independently?: boolean;
+          solution_revealed?: boolean;
+          notes?: string;
+          last_attempted_at?: string | null;
+          solved_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      logic_puzzle_attempts: {
+        Row: {
+          id: string;
+          user_tracker_id: string;
+          puzzle_id: string;
+          outcome: Database['public']['Enums']['logic_puzzle_attempt_outcome'];
+          reasoning: string;
+          submitted_answer: string;
+          is_correct: boolean | null;
+          hints_used: number;
+          time_spent_minutes: number | null;
+          solved_independently: boolean;
+          notes: string;
+          attempted_at: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_tracker_id: string;
+          puzzle_id: string;
+          outcome: Database['public']['Enums']['logic_puzzle_attempt_outcome'];
+          reasoning?: string;
+          submitted_answer?: string;
+          is_correct?: boolean | null;
+          hints_used?: number;
+          time_spent_minutes?: number | null;
+          solved_independently?: boolean;
+          notes?: string;
+          attempted_at?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_tracker_id?: string;
+          puzzle_id?: string;
+          outcome?: Database['public']['Enums']['logic_puzzle_attempt_outcome'];
+          reasoning?: string;
+          submitted_answer?: string;
+          is_correct?: boolean | null;
+          hints_used?: number;
+          time_spent_minutes?: number | null;
+          solved_independently?: boolean;
+          notes?: string;
+          attempted_at?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      logic_puzzle_revisions: {
+        Row: {
+          id: string;
+          user_tracker_id: string;
+          puzzle_id: string;
+          due_at: string;
+          interval_days: number;
+          interval_index: number;
+          status: Database['public']['Enums']['logic_puzzle_revision_status'];
+          outcome: Database['public']['Enums']['logic_puzzle_revision_outcome'] | null;
+          notes: string;
+          completed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_tracker_id: string;
+          puzzle_id: string;
+          due_at: string;
+          interval_days: number;
+          interval_index?: number;
+          status?: Database['public']['Enums']['logic_puzzle_revision_status'];
+          outcome?: Database['public']['Enums']['logic_puzzle_revision_outcome'] | null;
+          notes?: string;
+          completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_tracker_id?: string;
+          puzzle_id?: string;
+          due_at?: string;
+          interval_days?: number;
+          interval_index?: number;
+          status?: Database['public']['Enums']['logic_puzzle_revision_status'];
+          outcome?: Database['public']['Enums']['logic_puzzle_revision_outcome'] | null;
+          notes?: string;
+          completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -1068,6 +1425,22 @@ export type Database = {
       };
       is_advanced_dsa_tracker_owner: {
         Args: { p_user_tracker_id: string };
+        Returns: boolean;
+      };
+      is_logic_puzzle_tracker_owner: {
+        Args: { p_user_tracker_id: string };
+        Returns: boolean;
+      };
+      can_read_logic_puzzle: {
+        Args: { p_puzzle_id: string };
+        Returns: boolean;
+      };
+      can_write_logic_puzzle: {
+        Args: { p_puzzle_id: string };
+        Returns: boolean;
+      };
+      can_use_logic_puzzle_category: {
+        Args: { p_category_id: string; p_user_tracker_id: string };
         Returns: boolean;
       };
     };
@@ -1089,6 +1462,20 @@ export type Database = {
       advanced_integration_sync_status: 'success' | 'partial' | 'error';
       advanced_integration_import_status: 'pending' | 'applied' | 'ignored';
       advanced_integration_match_confidence: 'exact' | 'slug' | 'title' | 'manual' | 'none';
+      logic_puzzle_difficulty: 'beginner' | 'intermediate' | 'advanced' | 'expert';
+      logic_puzzle_status: 'not_started' | 'attempted' | 'solved' | 'needs_revision';
+      logic_puzzle_attempt_outcome: 'attempted' | 'solved' | 'needs_revision';
+      logic_puzzle_revision_status: 'scheduled' | 'completed' | 'skipped';
+      logic_puzzle_revision_outcome: 'again' | 'hard' | 'good' | 'easy';
+      logic_puzzle_provenance:
+        'original' | 'adapted_classic' | 'independently_authored' | 'external_reference';
+      logic_puzzle_workspace_type:
+        | 'none'
+        | 'truth_table'
+        | 'deduction_grid'
+        | 'weighing_scale'
+        | 'water_jugs'
+        | 'crossing_tracker';
     };
     CompositeTypes: {
       [_ in never]: never;

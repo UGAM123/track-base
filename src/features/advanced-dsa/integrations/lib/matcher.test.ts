@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { ADVANCED_NAV_ITEMS, ADVANCED_ROUTES } from '../../constants';
 import {
   extractLeetCodeRoadmapProblems,
+  extractProviderRoadmapProblems,
   matchSubmissions,
   selectRoadmapSubmissions,
+  summarizeProviderRoadmapCoverage,
   summarizeRoadmapPlatformCoverage,
 } from './matcher';
 
@@ -192,5 +194,59 @@ describe('summarizeRoadmapPlatformCoverage', () => {
         { platform: 'CSES', count: 1 },
       ],
     });
+  });
+
+  it('scopes matching to CSES, Codeforces, and AtCoder without cross-platform collisions', () => {
+    const csesProblems = extractProviderRoadmapProblems(sampleRoadmap, 'cses');
+    const cfProblems = extractProviderRoadmapProblems(sampleRoadmap, 'codeforces');
+    const atCoderProblems = extractProviderRoadmapProblems(sampleRoadmap, 'atcoder');
+
+    expect(csesProblems.map((p) => p.id)).toEqual(['cses-1694']);
+    expect(cfProblems.map((p) => p.id)).toEqual(['cf-1082g']);
+    expect(atCoderProblems.map((p) => p.id)).toEqual(['ac-dp-t']);
+
+    // CSES matches task 1694 and rejects LeetCode #1192
+    expect(
+      matchSubmissions(
+        [
+          makeSubmission({ externalId: 's1', slug: 'cses-1694', number: '1694' }),
+          makeSubmission({ externalId: 's2', slug: 'problem-1192', number: '1192' }),
+        ],
+        csesProblems,
+      ),
+    ).toEqual([
+      { problemId: 'cses-1694', confidence: 'exact' },
+      { problemId: null, confidence: 'none' },
+    ]);
+
+    // Codeforces matches 1082G and 1082/G
+    expect(
+      matchSubmissions(
+        [
+          makeSubmission({ externalId: 'cf1', slug: '1082g', number: '1082G' }),
+          makeSubmission({ externalId: 'cf2', slug: 'petya', number: '1082/G' }),
+        ],
+        cfProblems,
+      ),
+    ).toEqual([
+      { problemId: 'cf-1082g', confidence: 'exact' },
+      { problemId: 'cf-1082g', confidence: 'exact' },
+    ]);
+
+    // AtCoder matches dp_t task id and contest-prefixed title
+    expect(
+      matchSubmissions(
+        [
+          makeSubmission({ externalId: 'ac1', slug: 'dp_t', number: 'dp_t' }),
+          makeSubmission({ externalId: 'ac2', slug: 'unknown', title: 'T - Permutation' }),
+        ],
+        atCoderProblems,
+      ),
+    ).toEqual([
+      { problemId: 'ac-dp-t', confidence: 'exact' },
+      { problemId: 'ac-dp-t', confidence: 'title' },
+    ]);
+
+    expect(summarizeProviderRoadmapCoverage(sampleRoadmap, 'cses').providerCount).toBe(1);
   });
 });

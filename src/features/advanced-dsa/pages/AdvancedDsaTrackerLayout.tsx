@@ -18,6 +18,7 @@ import {
   ADVANCED_NAV_ITEMS,
   ADVANCED_ROUTES,
 } from '../constants';
+import { getIntegrationProvider } from '../integrations/registry';
 import { useAdvancedIntegrationStore } from '../integrations/store';
 import { useAdvancedDsaStore } from '../store';
 import { AdvancedOverviewPage } from './AdvancedOverviewPage';
@@ -97,9 +98,27 @@ export function AdvancedDsaTrackerLayout() {
     const triggerAutoSync = () => {
       void autoSyncAdvanced(advancedUserTracker.id).then((outcome) => {
         if (!cancelled && outcome && outcome.problemsSolved > 0) {
-          const username = useAdvancedIntegrationStore.getState().account?.username;
+          const storeState = useAdvancedIntegrationStore.getState();
+          const syncedIds = outcome.syncedProviders ?? [];
+          let targetLabel = 'integrations';
+
+          if (syncedIds.length === 1) {
+            const pid = syncedIds[0];
+            const acc =
+              storeState.accountsByProvider[pid] ??
+              (storeState.account?.providerId === pid ? storeState.account : undefined);
+            const pname = getIntegrationProvider(pid)?.name ?? pid;
+            targetLabel = acc?.username ? `${pname} (@${acc.username})` : pname;
+          } else if (syncedIds.length > 1) {
+            targetLabel = syncedIds
+              .map((pid) => getIntegrationProvider(pid)?.name ?? pid)
+              .join(', ');
+          } else if (storeState.account?.username) {
+            targetLabel = `@${storeState.account.username}`;
+          }
+
           showToast(
-            `Auto-synced ${username ? `@${username}` : 'LeetCode'} · ${outcome.problemsSolved} problem${outcome.problemsSolved === 1 ? '' : 's'} marked solved.`,
+            `Auto-synced ${targetLabel} · ${outcome.problemsSolved} problem${outcome.problemsSolved === 1 ? '' : 's'} marked solved.`,
             'success',
           );
         }

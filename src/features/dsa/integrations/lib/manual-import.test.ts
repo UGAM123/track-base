@@ -80,4 +80,76 @@ Two Sum`,
     expect(isAcceptedStatus('ac')).toBe(true);
     expect(isAcceptedStatus('Wrong Answer')).toBe(false);
   });
+
+  it('extracts only "ac" problems from leetcode.com/api/problems/all/ stat_status_pairs JSON', () => {
+    const result = parseManualImport(
+      JSON.stringify({
+        user_name: 'alice',
+        num_solved: 2,
+        stat_status_pairs: [
+          {
+            stat: {
+              question_id: 1,
+              frontend_question_id: 1,
+              question__title: 'Two Sum',
+              question__title_slug: 'two-sum',
+            },
+            status: 'ac',
+            difficulty: { level: 1 },
+          },
+          {
+            stat: {
+              question_id: 2,
+              frontend_question_id: 2,
+              question__title: 'Add Two Numbers',
+              question__title_slug: 'add-two-numbers',
+            },
+            status: 'notac',
+            difficulty: { level: 2 },
+          },
+          {
+            stat: {
+              question_id: 3,
+              frontend_question_id: 3,
+              question__title: 'Longest Substring Without Repeating Characters',
+              question__title_slug: 'longest-substring-without-repeating-characters',
+            },
+            status: null,
+            difficulty: { level: 2 },
+          },
+        ],
+      }),
+      now,
+    );
+
+    expect(result.errors).toEqual([]);
+    expect(result.submissions).toHaveLength(1);
+    expect(result.submissions[0]).toMatchObject({
+      slug: 'two-sum',
+      title: 'Two Sum',
+      number: '1',
+      difficulty: 'Easy',
+      status: 'Accepted',
+    });
+
+    const signedOut = parseManualImport(
+      JSON.stringify({
+        user_name: '',
+        stat_status_pairs: [
+          {
+            stat: {
+              frontend_question_id: 1,
+              question__title: 'Two Sum',
+              question__title_slug: 'two-sum',
+            },
+            status: null,
+          },
+        ],
+      }),
+      now,
+    );
+
+    expect(signedOut.submissions).toEqual([]);
+    expect(signedOut.errors[0]).toMatch(/Sign in to leetcode\.com/i);
+  });
 });

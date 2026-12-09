@@ -80,6 +80,7 @@ describe('AdvancedIntegrationsPanel', () => {
       trackerId: 'tracker-adv-1',
       providerId: 'leetcode',
       account: null,
+      accountsByProvider: {},
       profile: null,
       imports: [],
       runs: [],
@@ -99,6 +100,15 @@ describe('AdvancedIntegrationsPanel', () => {
     expect(screen.getByLabelText('LeetCode username')).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: /Auto-sync solved problems/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Manual import/i })).toBeEnabled();
+    expect(
+      screen.getAllByText(/~20 most recent accepted submissions/i).length,
+    ).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /How to get your full LeetCode solved JSON/i }),
+    );
+    expect(screen.getByText(/Import full LeetCode history \(beyond 20 AC\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/leetcode\.com\/api\/problems\/all\//i)).toBeInTheDocument();
   });
 
   it('toggles auto-sync for a saved LeetCode username', async () => {
@@ -130,6 +140,45 @@ describe('AdvancedIntegrationsPanel', () => {
 
     await waitFor(() => {
       expect(setAutoSync).toHaveBeenCalledWith(true);
+    });
+  });
+
+  it('renders manual-only UI for CSES without username or auto-sync controls', () => {
+    useAdvancedIntegrationStore.setState({
+      providerId: 'cses',
+      account: null,
+    });
+
+    render(<AdvancedIntegrationsPanel />);
+
+    expect(screen.getByText('CSES integration')).toBeInTheDocument();
+    expect(screen.getByText('Manual only')).toBeInTheDocument();
+    expect(screen.getByText('CSES is manual-only.')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/CSES username/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('switch', { name: /Auto-sync solved problems/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Sync submissions/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Manual import/i })).toBeEnabled();
+  });
+
+  it('renders Codeforces handle sync controls and switches providers via tabs', async () => {
+    const selectProvider = vi.fn().mockResolvedValue(undefined);
+    useAdvancedIntegrationStore.setState({
+      providerId: 'codeforces',
+      selectProvider,
+    });
+
+    render(<AdvancedIntegrationsPanel />);
+
+    expect(screen.getByText('Codeforces integration')).toBeInTheDocument();
+    expect(screen.getByLabelText('Codeforces handle')).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: /Auto-sync solved problems/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /CSES/i }));
+
+    await waitFor(() => {
+      expect(selectProvider).toHaveBeenCalledWith('cses');
     });
   });
 });
