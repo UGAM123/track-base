@@ -18,7 +18,8 @@ export const DSA_FEATURES = [
   'Phase and topic roadmap with prerequisites',
   'Problem tracker with notes and attempt history',
   'Spaced-repetition revisions with configurable intervals',
-  'Topic, difficulty, and activity dashboards',
+  'Recharts analytics for solved trends, weak topics, and consistency',
+  'Verified LeetCode import with manual fallback',
 ];
 
 export const DSA_ROUTES = {
@@ -26,6 +27,8 @@ export const DSA_ROUTES = {
   roadmap: `${DSA_TRACKER_ROUTE}/roadmap`,
   problems: `${DSA_TRACKER_ROUTE}/problems`,
   revisions: `${DSA_TRACKER_ROUTE}/revisions`,
+  analytics: `${DSA_TRACKER_ROUTE}/analytics`,
+  settings: `${DSA_TRACKER_ROUTE}/settings`,
 } as const;
 
 export const DSA_NAV_ITEMS = [
@@ -33,6 +36,8 @@ export const DSA_NAV_ITEMS = [
   { label: 'Roadmap', to: DSA_ROUTES.roadmap, end: false },
   { label: 'Problems', to: DSA_ROUTES.problems, end: false },
   { label: 'Revisions', to: DSA_ROUTES.revisions, end: false },
+  { label: 'Analytics', to: DSA_ROUTES.analytics, end: false },
+  { label: 'Settings', to: DSA_ROUTES.settings, end: false },
 ] as const;
 
 export const DSA_STATUS_LABELS: Record<DsaProblemStatus, string> = {

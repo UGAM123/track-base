@@ -97,7 +97,7 @@ export function DsaScheduleRevisionDialog({
     <Dialog open={open} onClose={submitting ? undefined : onClose} maxWidth="sm" fullWidth>
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
-        <div className="space-y-4 pt-1">
+        <div className="flex flex-col gap-4 pt-2">
           <p className="text-sm text-muted">
             Reviewing <span className="font-medium text-ink">{problemTitle}</span>.
           </p>

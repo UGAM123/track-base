@@ -62,7 +62,7 @@ export function DsaCompleteRevisionDialog({
     <Dialog open={open} onClose={submitting ? undefined : onClose} maxWidth="sm" fullWidth>
       <DialogTitle>Complete revision</DialogTitle>
       <DialogContent>
-        <div className="space-y-4 pt-1">
+        <div className="flex flex-col gap-4 pt-2">
           <p className="text-sm text-muted">
             How did <span className="font-medium text-ink">{problemTitle}</span> feel this time?
           </p>

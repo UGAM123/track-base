@@ -63,7 +63,7 @@ export function DsaDetailsDialog({ open, progress, onClose, onSubmit }: DsaDetai
     <Dialog open={open} onClose={submitting ? undefined : onClose} maxWidth="md" fullWidth>
       <DialogTitle>Edit problem notes</DialogTitle>
       <DialogContent>
-        <div className="space-y-4 pt-1">
+        <div className="flex flex-col gap-4 pt-2">
           {error && <Alert severity="error">{error}</Alert>}
 
           <TextField

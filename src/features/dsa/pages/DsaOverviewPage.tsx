@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Alert, Button, Link as MuiLink } from '@mui/material';
-import { ArrowForwardRounded } from '@mui/icons-material';
+import { ArrowForwardRounded, InsightsRounded } from '@mui/icons-material';
 import { Link } from 'react-router-dom';
 
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -78,6 +78,15 @@ export function DsaOverviewPage() {
               endIcon={<ArrowForwardRounded fontSize="small" />}
             >
               Open roadmap
+            </Button>
+            <Button
+              component={Link}
+              to={DSA_ROUTES.analytics}
+              variant="outlined"
+              size="small"
+              startIcon={<InsightsRounded fontSize="small" />}
+            >
+              Analytics
             </Button>
             <Button component={Link} to={DSA_ROUTES.revisions} variant="outlined" size="small">
               Review queue

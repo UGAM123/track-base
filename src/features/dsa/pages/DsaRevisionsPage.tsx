@@ -1,29 +1,25 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Button, Chip, TextField } from '@mui/material';
+import { useMemo, useState } from 'react';
+import { Button } from '@mui/material';
 import {
   EventAvailableRounded,
   EventBusyRounded,
-  EventRepeatRounded,
   ScheduleRounded,
+  SettingsRounded,
   TodayRounded,
 } from '@mui/icons-material';
+import { Link } from 'react-router-dom';
 
 import { PageHeader } from '@/components/layout/PageHeader';
 import { SectionCard } from '@/components/ui/SectionCard';
 import { StatCard } from '@/components/ui/StatCard';
 import { useToastStore } from '@/components/feedback/toast-store';
-import { getErrorMessage } from '@/lib/errors';
 
 import { DsaRevisionHistoryList, DsaScheduledRevisionList } from '../components/DsaHistoryLists';
 import { DsaCompleteRevisionDialog } from '../components/DsaCompleteRevisionDialog';
 import { DsaNewRevisionDialog } from '../components/DsaNewRevisionDialog';
 import { DsaScheduleRevisionDialog } from '../components/DsaScheduleRevisionDialog';
-import {
-  DEFAULT_REVISION_INTERVALS,
-  classifyRevision,
-  parseRevisionIntervals,
-  validateRevisionIntervals,
-} from '../lib/revision-schedule';
+import { DSA_ROUTES } from '../constants';
+import { classifyRevision } from '../lib/revision-schedule';
 import { buildProblemViews } from '../lib/progress';
 import { useDsaStore } from '../store';
 
@@ -41,18 +37,10 @@ export function DsaRevisionsPage() {
   const scheduleRevision = useDsaStore((state) => state.scheduleRevision);
   const completeRevision = useDsaStore((state) => state.completeRevision);
   const rescheduleRevision = useDsaStore((state) => state.rescheduleRevision);
-  const saveSettings = useDsaStore((state) => state.saveSettings);
 
-  const [intervalInput, setIntervalInput] = useState(settings.revisionIntervals.join(', '));
-  const [intervalError, setIntervalError] = useState<string | null>(null);
-  const [savingSettings, setSavingSettings] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
   const [selectedRevision, setSelectedRevision] = useState<DsaRevision | null>(null);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
-
-  useEffect(() => {
-    setIntervalInput(settings.revisionIntervals.join(', '));
-  }, [settings.revisionIntervals]);
 
   const problems = useMemo(
     () => buildProblemViews(roadmap, trackerId ?? '', progress, revisions, attempts),
@@ -89,34 +77,6 @@ export function DsaRevisionsPage() {
     }
     return counts;
   }, [scheduled]);
-
-  async function handleSaveSettings() {
-    const parsed = parseRevisionIntervals(intervalInput);
-
-    if (!parsed) {
-      setIntervalError('Enter at least one interval in days.');
-      return;
-    }
-
-    const validationError = validateRevisionIntervals(parsed);
-
-    if (validationError) {
-      setIntervalError(validationError);
-      return;
-    }
-
-    setSavingSettings(true);
-    setIntervalError(null);
-
-    try {
-      await saveSettings(parsed);
-      showToast('Revision intervals updated.', 'success');
-    } catch (error) {
-      setIntervalError(getErrorMessage(error, 'Could not update revision intervals.'));
-    } finally {
-      setSavingSettings(false);
-    }
-  }
 
   async function handleNewRevision(
     problemId: string,
@@ -160,14 +120,25 @@ export function DsaRevisionsPage() {
         title="Revisions"
         description="Review solved problems on a schedule you control. Completing a revision advances the interval based on how it felt."
         actions={
-          <Button
-            variant="contained"
-            startIcon={<ScheduleRounded fontSize="small" />}
-            onClick={() => setNewOpen(true)}
-            disabled={problems.length === 0}
-          >
-            Schedule revision
-          </Button>
+          <>
+            <Button
+              component={Link}
+              to={DSA_ROUTES.settings}
+              variant="outlined"
+              size="small"
+              startIcon={<SettingsRounded fontSize="small" />}
+            >
+              Intervals
+            </Button>
+            <Button
+              variant="contained"
+              startIcon={<ScheduleRounded fontSize="small" />}
+              onClick={() => setNewOpen(true)}
+              disabled={problems.length === 0}
+            >
+              Schedule revision
+            </Button>
+          </>
         }
       />
 
@@ -194,64 +165,6 @@ export function DsaRevisionsPage() {
           hint="Scheduled for later"
         />
       </div>
-
-      <SectionCard
-        title="Revision intervals"
-        description="The day offsets used when a problem is solved and after each completed revision."
-      >
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
-          <div className="space-y-3">
-            <div className="flex flex-wrap gap-1.5">
-              {settings.revisionIntervals.map((interval, index) => (
-                <Chip
-                  key={`${interval}-${index}`}
-                  size="small"
-                  label={`${index + 1}. ${interval}d`}
-                  color={index === 0 ? 'primary' : 'default'}
-                  variant={index === 0 ? 'filled' : 'outlined'}
-                />
-              ))}
-            </div>
-            <TextField
-              fullWidth
-              size="small"
-              label="Intervals in days"
-              value={intervalInput}
-              onChange={(event) => {
-                setIntervalInput(event.target.value);
-                setIntervalError(null);
-              }}
-              error={Boolean(intervalError)}
-              helperText={
-                intervalError ??
-                'Comma-separated ascending days, for example 1, 3, 7, 14, 30. Changes apply to future revisions.'
-              }
-            />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="small"
-              color="inherit"
-              onClick={() => {
-                setIntervalInput(DEFAULT_REVISION_INTERVALS.join(', '));
-                setIntervalError(null);
-              }}
-              disabled={savingSettings}
-            >
-              Use defaults
-            </Button>
-            <Button
-              size="small"
-              variant="contained"
-              onClick={() => void handleSaveSettings()}
-              disabled={savingSettings}
-              startIcon={<EventRepeatRounded fontSize="small" />}
-            >
-              Save intervals
-            </Button>
-          </div>
-        </div>
-      </SectionCard>
 
       <SectionCard
         title="Scheduled revisions"

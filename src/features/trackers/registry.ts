@@ -1,3 +1,4 @@
+import { advancedDsaTrackerModule } from '@/features/advanced-dsa/module';
 import { dsaTrackerModule } from '@/features/dsa/module';
 
 import type { TrackerModuleDefinition } from './types';
@@ -9,7 +10,10 @@ import type { TrackerModuleDefinition } from './types';
  * a `TrackerModuleDefinition`, and register it here. Core pages never import
  * tracker-specific business logic.
  */
-export const trackerModules: readonly TrackerModuleDefinition[] = [dsaTrackerModule];
+export const trackerModules: readonly TrackerModuleDefinition[] = [
+  dsaTrackerModule,
+  advancedDsaTrackerModule,
+];
 
 const modulesById = new Map(trackerModules.map((module) => [module.id, module]));
 

@@ -408,6 +408,495 @@ export type Database = {
         };
         Relationships: [];
       };
+      dsa_integration_accounts: {
+        Row: {
+          id: string;
+          user_tracker_id: string;
+          provider_id: string;
+          external_username: string;
+          display_name: string;
+          profile_url: string | null;
+          last_profile_sync_at: string | null;
+          last_synced_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_tracker_id: string;
+          provider_id: string;
+          external_username: string;
+          display_name?: string;
+          profile_url?: string | null;
+          last_profile_sync_at?: string | null;
+          last_synced_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_tracker_id?: string;
+          provider_id?: string;
+          external_username?: string;
+          display_name?: string;
+          profile_url?: string | null;
+          last_profile_sync_at?: string | null;
+          last_synced_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      dsa_integration_sync_runs: {
+        Row: {
+          id: string;
+          user_tracker_id: string;
+          provider_id: string;
+          kind: string;
+          status: Database['public']['Enums']['dsa_integration_sync_status'];
+          message: string;
+          error_code: string | null;
+          imported_count: number;
+          matched_count: number;
+          started_at: string;
+          finished_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_tracker_id: string;
+          provider_id: string;
+          kind?: string;
+          status?: Database['public']['Enums']['dsa_integration_sync_status'];
+          message?: string;
+          error_code?: string | null;
+          imported_count?: number;
+          matched_count?: number;
+          started_at?: string;
+          finished_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_tracker_id?: string;
+          provider_id?: string;
+          kind?: string;
+          status?: Database['public']['Enums']['dsa_integration_sync_status'];
+          message?: string;
+          error_code?: string | null;
+          imported_count?: number;
+          matched_count?: number;
+          started_at?: string;
+          finished_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      dsa_integration_imports: {
+        Row: {
+          id: string;
+          user_tracker_id: string;
+          sync_run_id: string | null;
+          provider_id: string;
+          external_id: string;
+          problem_slug: string;
+          problem_title: string;
+          problem_number: string | null;
+          difficulty: string | null;
+          status: string;
+          language: string | null;
+          submitted_at: string;
+          matched_problem_id: string | null;
+          match_confidence: Database['public']['Enums']['dsa_integration_match_confidence'];
+          import_status: Database['public']['Enums']['dsa_integration_import_status'];
+          raw: Json;
+          applied_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_tracker_id: string;
+          sync_run_id?: string | null;
+          provider_id: string;
+          external_id: string;
+          problem_slug: string;
+          problem_title?: string;
+          problem_number?: string | null;
+          difficulty?: string | null;
+          status?: string;
+          language?: string | null;
+          submitted_at?: string;
+          matched_problem_id?: string | null;
+          match_confidence?: Database['public']['Enums']['dsa_integration_match_confidence'];
+          import_status?: Database['public']['Enums']['dsa_integration_import_status'];
+          raw?: Json;
+          applied_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_tracker_id?: string;
+          sync_run_id?: string | null;
+          provider_id?: string;
+          external_id?: string;
+          problem_slug?: string;
+          problem_title?: string;
+          problem_number?: string | null;
+          difficulty?: string | null;
+          status?: string;
+          language?: string | null;
+          submitted_at?: string;
+          matched_problem_id?: string | null;
+          match_confidence?: Database['public']['Enums']['dsa_integration_match_confidence'];
+          import_status?: Database['public']['Enums']['dsa_integration_import_status'];
+          raw?: Json;
+          applied_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      advanced_phases: {
+        Row: {
+          id: string;
+          slug: string;
+          title: string;
+          description: string;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          title: string;
+          description?: string;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          slug?: string;
+          title?: string;
+          description?: string;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      advanced_problem_categories: {
+        Row: {
+          id: string;
+          slug: string;
+          title: string;
+          description: string;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          title: string;
+          description?: string;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          slug?: string;
+          title?: string;
+          description?: string;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      advanced_problems: {
+        Row: {
+          id: string;
+          phase_id: string;
+          slug: string;
+          title: string;
+          platform: string;
+          external_id: string;
+          url: string | null;
+          platform_difficulty: string | null;
+          internal_difficulty: Database['public']['Enums']['advanced_difficulty'];
+          description: string;
+          techniques: string[];
+          prerequisites: string[];
+          estimated_minutes: number | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          phase_id: string;
+          slug: string;
+          title: string;
+          platform: string;
+          external_id: string;
+          url?: string | null;
+          platform_difficulty?: string | null;
+          internal_difficulty: Database['public']['Enums']['advanced_difficulty'];
+          description?: string;
+          techniques?: string[];
+          prerequisites?: string[];
+          estimated_minutes?: number | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          phase_id?: string;
+          slug?: string;
+          title?: string;
+          platform?: string;
+          external_id?: string;
+          url?: string | null;
+          platform_difficulty?: string | null;
+          internal_difficulty?: Database['public']['Enums']['advanced_difficulty'];
+          description?: string;
+          techniques?: string[];
+          prerequisites?: string[];
+          estimated_minutes?: number | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      advanced_problem_category_mapping: {
+        Row: {
+          problem_id: string;
+          category_id: string;
+          sort_order: number;
+          created_at: string;
+        };
+        Insert: {
+          problem_id: string;
+          category_id: string;
+          sort_order?: number;
+          created_at?: string;
+        };
+        Update: {
+          problem_id?: string;
+          category_id?: string;
+          sort_order?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      advanced_problem_sources: {
+        Row: {
+          id: string;
+          problem_id: string;
+          provider_id: string;
+          external_id: string;
+          url: string | null;
+          is_primary: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          problem_id: string;
+          provider_id: string;
+          external_id: string;
+          url?: string | null;
+          is_primary?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          problem_id?: string;
+          provider_id?: string;
+          external_id?: string;
+          url?: string | null;
+          is_primary?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      advanced_settings: {
+        Row: {
+          user_tracker_id: string;
+          revision_intervals: number[];
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_tracker_id: string;
+          revision_intervals?: number[];
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_tracker_id?: string;
+          revision_intervals?: number[];
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      advanced_problem_progress: {
+        Row: {
+          id: string;
+          user_tracker_id: string;
+          problem_id: string;
+          status: Database['public']['Enums']['advanced_problem_status'];
+          approach: string;
+          solution: string;
+          notes: string;
+          time_complexity: string;
+          space_complexity: string;
+          time_spent_minutes: number | null;
+          hints_used: number;
+          solved_independently: boolean;
+          last_attempted_at: string | null;
+          solved_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_tracker_id: string;
+          problem_id: string;
+          status?: Database['public']['Enums']['advanced_problem_status'];
+          approach?: string;
+          solution?: string;
+          notes?: string;
+          time_complexity?: string;
+          space_complexity?: string;
+          time_spent_minutes?: number | null;
+          hints_used?: number;
+          solved_independently?: boolean;
+          last_attempted_at?: string | null;
+          solved_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_tracker_id?: string;
+          problem_id?: string;
+          status?: Database['public']['Enums']['advanced_problem_status'];
+          approach?: string;
+          solution?: string;
+          notes?: string;
+          time_complexity?: string;
+          space_complexity?: string;
+          time_spent_minutes?: number | null;
+          hints_used?: number;
+          solved_independently?: boolean;
+          last_attempted_at?: string | null;
+          solved_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      advanced_problem_attempts: {
+        Row: {
+          id: string;
+          user_tracker_id: string;
+          problem_id: string;
+          outcome: Database['public']['Enums']['advanced_attempt_outcome'];
+          approach: string;
+          solution: string;
+          notes: string;
+          time_complexity: string;
+          space_complexity: string;
+          time_spent_minutes: number | null;
+          hints_used: number;
+          solved_independently: boolean;
+          attempted_at: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_tracker_id: string;
+          problem_id: string;
+          outcome: Database['public']['Enums']['advanced_attempt_outcome'];
+          approach?: string;
+          solution?: string;
+          notes?: string;
+          time_complexity?: string;
+          space_complexity?: string;
+          time_spent_minutes?: number | null;
+          hints_used?: number;
+          solved_independently?: boolean;
+          attempted_at?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_tracker_id?: string;
+          problem_id?: string;
+          outcome?: Database['public']['Enums']['advanced_attempt_outcome'];
+          approach?: string;
+          solution?: string;
+          notes?: string;
+          time_complexity?: string;
+          space_complexity?: string;
+          time_spent_minutes?: number | null;
+          hints_used?: number;
+          solved_independently?: boolean;
+          attempted_at?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      advanced_problem_revisions: {
+        Row: {
+          id: string;
+          user_tracker_id: string;
+          problem_id: string;
+          due_at: string;
+          interval_days: number;
+          interval_index: number;
+          status: Database['public']['Enums']['advanced_revision_status'];
+          outcome: Database['public']['Enums']['advanced_revision_outcome'] | null;
+          notes: string;
+          completed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_tracker_id: string;
+          problem_id: string;
+          due_at: string;
+          interval_days: number;
+          interval_index?: number;
+          status?: Database['public']['Enums']['advanced_revision_status'];
+          outcome?: Database['public']['Enums']['advanced_revision_outcome'] | null;
+          notes?: string;
+          completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_tracker_id?: string;
+          problem_id?: string;
+          due_at?: string;
+          interval_days?: number;
+          interval_index?: number;
+          status?: Database['public']['Enums']['advanced_revision_status'];
+          outcome?: Database['public']['Enums']['advanced_revision_outcome'] | null;
+          notes?: string;
+          completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -421,6 +910,10 @@ export type Database = {
         Args: { p_user_tracker_id: string };
         Returns: boolean;
       };
+      is_advanced_dsa_tracker_owner: {
+        Args: { p_user_tracker_id: string };
+        Returns: boolean;
+      };
     };
     Enums: {
       app_theme: 'dark' | 'light' | 'system';
@@ -429,6 +922,14 @@ export type Database = {
       dsa_attempt_outcome: 'attempted' | 'solved' | 'needs_revision';
       dsa_revision_status: 'scheduled' | 'completed' | 'skipped';
       dsa_revision_outcome: 'again' | 'hard' | 'good' | 'easy';
+      dsa_integration_sync_status: 'success' | 'partial' | 'error';
+      dsa_integration_import_status: 'pending' | 'applied' | 'ignored';
+      dsa_integration_match_confidence: 'exact' | 'slug' | 'title' | 'manual' | 'none';
+      advanced_difficulty: 'advanced' | 'very_advanced' | 'expert';
+      advanced_problem_status: 'not_started' | 'attempted' | 'solved' | 'needs_revision';
+      advanced_attempt_outcome: 'attempted' | 'solved' | 'needs_revision';
+      advanced_revision_status: 'scheduled' | 'completed' | 'skipped';
+      advanced_revision_outcome: 'again' | 'hard' | 'good' | 'easy';
     };
     CompositeTypes: {
       [_ in never]: never;

@@ -59,7 +59,7 @@ export function DsaAttemptDialog({ open, problemTitle, onClose, onSubmit }: DsaA
     <Dialog open={open} onClose={submitting ? undefined : onClose} maxWidth="sm" fullWidth>
       <DialogTitle>Log an attempt</DialogTitle>
       <DialogContent>
-        <div className="space-y-4 pt-1">
+        <div className="flex flex-col gap-4 pt-2">
           <p className="text-sm text-muted">
             Recording an attempt for <span className="font-medium text-ink">{problemTitle}</span>.
           </p>

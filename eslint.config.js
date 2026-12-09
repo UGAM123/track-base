@@ -37,5 +37,14 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Supabase Edge Functions run on Deno, which is not part of the Vite build.
+    files: ['supabase/functions/**/*.ts'],
+    languageOptions: {
+      globals: {
+        Deno: 'readonly',
+      },
+    },
+  },
   prettier,
 );
