@@ -117,8 +117,7 @@ The advanced module owns its descendants inside `AdvancedDsaTrackerLayout`:
 | `/trackers/advanced-dsa/settings`            | Intervals + provider panel |
 
 Route constants live in `src/features/advanced-dsa/constants.ts` (`ADVANCED_ROUTES`,
-`ADVANCED_NAV_ITEMS`). Settings is reachable from Revisions but is intentionally not a nav item.
-Unknown advanced child routes redirect to the overview.
+`ADVANCED_NAV_ITEMS`). Unknown advanced child routes redirect to the overview.
 
 ## DSA module
 
@@ -202,9 +201,11 @@ Advanced behavior:
   `advanced_settings`.
 - Attempts are immutable and store approach, solution, notes, time/space complexity, minutes spent,
   hints used, and solved-independently. Progress mirrors the latest values.
-- Providers are optional. LeetCode, CSES, and AtCoder are link/manual only; Codeforces may refresh
-  metadata through its documented read-only `problemset.problems` API. The module works fully
-  offline and stores no credentials.
+- Providers are optional. LeetCode supports optional public username sync and manual submission
+  import for the LeetCode problems in the advanced roadmap (via `leetcode-proxy` + review queue,
+  with an explicit notice that CSES, Codeforces, and AtCoder problems are tracked manually);
+  Codeforces may also refresh problem metadata through its documented read-only
+  `problemset.problems` API. The module works fully offline and stores no credentials.
 - The trackable set is the seeded advanced roadmap; there is no user-created problem workflow.
 - The seed migration raises an exception if any advanced problem collides with an existing
   `dsa_problems` row by platform+number, slug, normalized title, or URL. Do not weaken this guard.
@@ -220,6 +221,7 @@ Migrations must be applied in filename order:
 5. `20261206110000_add_dsa_integrations.sql` — optional integration accounts, sync history, imports
 6. `20261209090000_create_advanced_dsa_tracker.sql` — advanced tracker tables, helper, triggers, RLS
 7. `20261209090100_seed_advanced_dsa_roadmap.sql` — idempotent advanced seed + duplicate guard
+8. `20261209100000_add_advanced_dsa_integrations.sql` — optional advanced integration accounts, sync history, imports
 
 Global roadmap content (select-only for authenticated users):
 

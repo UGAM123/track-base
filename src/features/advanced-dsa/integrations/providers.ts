@@ -160,7 +160,7 @@ export const providerAdapters: ProviderAdapter[] = [
       supportsAutomaticLookup: false,
       requiresUsername: false,
       notes:
-        'Links and ids are supported. The module never calls undocumented LeetCode APIs, so there is no automatic sync.',
+        'Problem URLs, slugs, and numeric ids resolve locally. Optional public username sync and manual submission import are available in the LeetCode integration panel.',
     },
     parseReference: parseLeetCodeReference,
   },
