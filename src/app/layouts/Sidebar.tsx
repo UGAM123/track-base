@@ -1,13 +1,23 @@
 import { NavLink } from 'react-router-dom';
 
 import { Logo } from '@/components/brand/Logo';
+import { TrackerIcon } from '@/components/trackers/TrackerIcon';
 import { primaryNavItems } from '@/app/config/navigation';
+import { trackerModules } from '@/features/trackers/registry';
 import { cn } from '@/lib/format';
 
 interface SidebarProps {
   onNavigate?: () => void;
   showLogo?: boolean;
 }
+
+const linkClasses = (isActive: boolean) =>
+  cn(
+    'group flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors',
+    isActive
+      ? 'border-brand/25 bg-brand/10 text-ink'
+      : 'border-transparent text-muted hover:bg-elevated hover:text-ink',
+  );
 
 export function Sidebar({ onNavigate, showLogo = true }: SidebarProps) {
   return (
@@ -32,14 +42,7 @@ export function Sidebar({ onNavigate, showLogo = true }: SidebarProps) {
               to={item.to}
               end={item.end}
               onClick={onNavigate}
-              className={({ isActive }) =>
-                cn(
-                  'group flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors',
-                  isActive
-                    ? 'border-brand/25 bg-brand/10 text-ink'
-                    : 'border-transparent text-muted hover:bg-elevated hover:text-ink',
-                )
-              }
+              className={({ isActive }) => linkClasses(isActive)}
             >
               {({ isActive }) => (
                 <>
@@ -55,6 +58,30 @@ export function Sidebar({ onNavigate, showLogo = true }: SidebarProps) {
             </NavLink>
           );
         })}
+
+        <p className="px-3 pb-2 pt-5 text-[10px] font-semibold uppercase tracking-[0.18em] text-subtle">
+          Trackers
+        </p>
+
+        {trackerModules.map((module) => (
+          <NavLink
+            key={module.id}
+            to={module.route}
+            onClick={onNavigate}
+            className={({ isActive }) => linkClasses(isActive)}
+          >
+            {({ isActive }) => (
+              <>
+                <TrackerIcon
+                  name={module.icon}
+                  fontSize="small"
+                  className={isActive ? 'text-brand-strong' : 'text-subtle group-hover:text-muted'}
+                />
+                <span className="truncate">{module.name}</span>
+              </>
+            )}
+          </NavLink>
+        ))}
       </nav>
 
       <div className="border-t border-line p-3">
@@ -67,7 +94,7 @@ export function Sidebar({ onNavigate, showLogo = true }: SidebarProps) {
           </p>
         </div>
         <p className="px-1 pt-3 text-[10px] font-medium uppercase tracking-[0.14em] text-subtle">
-          TrackBase · Foundation v0.1
+          TrackBase · v0.2
         </p>
       </div>
     </aside>

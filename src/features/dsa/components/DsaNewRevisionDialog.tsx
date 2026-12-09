@@ -91,7 +91,7 @@ export function DsaNewRevisionDialog({
     <Dialog open={open} onClose={submitting ? undefined : onClose} maxWidth="sm" fullWidth>
       <DialogTitle>Schedule a revision</DialogTitle>
       <DialogContent>
-        <div className="space-y-4 pt-1">
+        <div className="flex flex-col gap-4 pt-2">
           {error && <Alert severity="error">{error}</Alert>}
 
           <TextField

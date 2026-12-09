@@ -50,7 +50,7 @@ export function RegisterForm() {
   };
 
   return (
-    <form className="space-y-4" onSubmit={(event) => void handleSubmit(event)}>
+    <form className="flex flex-col gap-4" onSubmit={(event) => void handleSubmit(event)}>
       {error && <Alert severity="error">{error}</Alert>}
       {info && <Alert severity="success">{info}</Alert>}
 

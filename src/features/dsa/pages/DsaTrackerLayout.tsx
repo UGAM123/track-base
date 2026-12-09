@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@mui/material';
 import { ArrowBackRounded } from '@mui/icons-material';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
@@ -23,6 +23,13 @@ import { DsaProblemDetailPage } from './DsaProblemDetailPage';
 import { DsaProblemsPage } from './DsaProblemsPage';
 import { DsaRevisionsPage } from './DsaRevisionsPage';
 import { DsaRoadmapPage } from './DsaRoadmapPage';
+
+const DsaAnalyticsPage = lazy(() =>
+  import('./DsaAnalyticsPage').then((module) => ({ default: module.DsaAnalyticsPage })),
+);
+const DsaSettingsPage = lazy(() =>
+  import('./DsaSettingsPage').then((module) => ({ default: module.DsaSettingsPage })),
+);
 
 export function DsaTrackerLayout() {
   const trackersStatus = useTrackersStore((state) => state.status);
@@ -172,6 +179,22 @@ export function DsaTrackerLayout() {
           <Route path="problems" element={<DsaProblemsPage />} />
           <Route path="problems/:problemId" element={<DsaProblemDetailPage />} />
           <Route path="revisions" element={<DsaRevisionsPage />} />
+          <Route
+            path="analytics"
+            element={
+              <Suspense fallback={<LoadingState label="Loading analytics…" />}>
+                <DsaAnalyticsPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="settings"
+            element={
+              <Suspense fallback={<LoadingState label="Loading tracker settings…" />}>
+                <DsaSettingsPage />
+              </Suspense>
+            }
+          />
           <Route path="*" element={<Navigate to={DSA_ROUTES.overview} replace />} />
         </Routes>
       ) : (

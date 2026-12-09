@@ -28,3 +28,6 @@ coverage
 *.njsproj
 *.sln
 *.sw?
+
+# Supabase CLI local state (linked project ref, version check)
+supabase/.temp

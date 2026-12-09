@@ -280,6 +280,7 @@ export async function createAttempt(
   problemId: string,
   outcome: DsaAttemptOutcome,
   notes: string,
+  attemptedAt?: string,
 ): Promise<DsaAttempt> {
   const { data, error } = await supabase
     .from('dsa_attempts')
@@ -288,6 +289,7 @@ export async function createAttempt(
       problem_id: problemId,
       outcome,
       notes,
+      ...(attemptedAt ? { attempted_at: attemptedAt } : {}),
     })
     .select('*')
     .single();

@@ -53,7 +53,7 @@ export function ProfileForm() {
   };
 
   return (
-    <form className="space-y-5" onSubmit={(event) => void handleSubmit(event)}>
+    <form className="flex flex-col gap-5" onSubmit={(event) => void handleSubmit(event)}>
       {error && <Alert severity="error">{error}</Alert>}
 
       <div className="grid gap-5 sm:grid-cols-2">

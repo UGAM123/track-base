@@ -37,6 +37,12 @@ import type {
 
 type DsaLoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
+export interface ExternalSolvedEntry {
+  problemId: string;
+  solvedAt?: string;
+  note?: string;
+}
+
 interface DsaState {
   status: DsaLoadStatus;
   trackerId: string | null;
@@ -51,6 +57,7 @@ interface DsaState {
   updateStatus: (problemId: string, status: DsaProblemStatus) => Promise<void>;
   saveDetails: (problemId: string, patch: DsaProgressPatch) => Promise<void>;
   recordAttempt: (problemId: string, outcome: DsaAttemptOutcome, notes: string) => Promise<void>;
+  applyExternalSolves: (entries: ExternalSolvedEntry[]) => Promise<number>;
   scheduleRevision: (
     problemId: string,
     dueAt: string,
@@ -235,6 +242,82 @@ export const useDsaStore = create<DsaState>()((set, get) => {
 
     recordAttempt: async (problemId, outcome, notes) => {
       await applyAttempt(problemId, outcome, notes);
+    },
+
+    applyExternalSolves: async (entries) => {
+      const trackerId = get().trackerId;
+
+      if (!trackerId) {
+        throw new Error('Open the DSA tracker before importing progress.');
+      }
+
+      const byProblem = new Map<string, ExternalSolvedEntry>();
+
+      for (const entry of entries) {
+        const current = byProblem.get(entry.problemId);
+
+        if (!current || (entry.solvedAt ?? '') < (current.solvedAt ?? '')) {
+          byProblem.set(entry.problemId, entry);
+        }
+      }
+
+      const currentProgress = get().progress;
+      const targets = [...byProblem.values()].filter((entry) => {
+        const progress = currentProgress.get(entry.problemId);
+        return !(progress?.status === 'solved' && progress.solvedAt);
+      });
+
+      if (targets.length === 0) {
+        return 0;
+      }
+
+      const now = new Date().toISOString();
+
+      await Promise.all(
+        targets.map((entry) => {
+          const solvedAt = entry.solvedAt ?? now;
+          return upsertProgress(trackerId, entry.problemId, {
+            status: 'solved',
+            lastAttemptedAt: solvedAt,
+            solvedAt,
+          });
+        }),
+      );
+
+      await Promise.all(
+        targets.map((entry) =>
+          createAttempt(
+            trackerId,
+            entry.problemId,
+            'solved',
+            entry.note ?? 'Imported solved submission.',
+            entry.solvedAt ?? now,
+          ),
+        ),
+      );
+
+      const scheduled = new Set(
+        get()
+          .revisions.filter((revision) => revision.status === 'scheduled')
+          .map((revision) => revision.problemId),
+      );
+      const revisionTargets = targets.filter((entry) => !scheduled.has(entry.problemId));
+      const plan = planFirstRevision(get().settings.revisionIntervals);
+
+      await Promise.all(
+        revisionTargets.map((entry) =>
+          saveScheduledRevision({
+            userTrackerId: trackerId,
+            problemId: entry.problemId,
+            dueAt: plan.dueAt,
+            intervalDays: plan.intervalDays,
+            intervalIndex: plan.intervalIndex,
+          }),
+        ),
+      );
+
+      await refreshSnapshot(trackerId);
+      return targets.length;
     },
 
     scheduleRevision: async (problemId, dueAt, intervalDays, intervalIndex) => {

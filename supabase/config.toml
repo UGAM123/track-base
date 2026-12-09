@@ -1,0 +1,11 @@
+# Supabase CLI configuration for TrackBase.
+#
+# The `leetcode-proxy` Edge Function performs public LeetCode reads
+# server-to-server, because browsers cannot call leetcode.com/graphql directly
+# without CORS support. JWT verification stays on: only signed-in TrackBase
+# users can invoke it.
+project_id = "trackbase"
+
+[functions.leetcode-proxy]
+enabled = true
+verify_jwt = true
