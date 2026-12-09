@@ -80,6 +80,7 @@ describe('AdvancedIntegrationsPanel', () => {
       trackerId: 'tracker-adv-1',
       providerId: 'leetcode',
       account: null,
+      accountsByProvider: {},
       profile: null,
       imports: [],
       runs: [],
