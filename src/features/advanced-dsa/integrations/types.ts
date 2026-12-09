@@ -50,6 +50,11 @@ export interface ExternalProfileStats {
   ranking: number | null;
 }
 
+export interface ExternalProfileStatItem {
+  label: string;
+  value: string | number;
+}
+
 export interface ExternalProfile {
   providerId: string;
   username: string;
@@ -57,6 +62,7 @@ export interface ExternalProfile {
   avatarUrl: string | null;
   profileUrl: string;
   stats: ExternalProfileStats | null;
+  statItems?: ExternalProfileStatItem[];
 }
 
 export interface ExternalSubmission {
@@ -79,6 +85,7 @@ export interface SyncProviderCapabilities {
 export interface CodingPlatformProvider {
   id: string;
   name: string;
+  usernameLabel?: string;
   description: string;
   limitations: string[];
   capabilities: SyncProviderCapabilities;

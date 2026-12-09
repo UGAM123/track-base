@@ -173,7 +173,8 @@ export const providerAdapters: ProviderAdapter[] = [
       supportsManualEntry: true,
       supportsAutomaticLookup: false,
       requiresUsername: false,
-      notes: 'Manual, link-based tracking. CSES does not expose a public problemset API.',
+      notes:
+        'Manual-only tracking and bulk manual import (URLs, task ids, titles, or saved problemset HTML). CSES does not expose a public API.',
     },
     parseReference: parseCsesReference,
   },
@@ -187,7 +188,7 @@ export const providerAdapters: ProviderAdapter[] = [
       supportsAutomaticLookup: true,
       requiresUsername: false,
       notes:
-        'The official read-only problemset API can look up metadata. No credentials are stored, and manual entry stays available offline.',
+        'Official read-only REST API looks up problem metadata and syncs public handle submissions. Manual import stays available offline.',
     },
     parseReference: parseCodeforcesReference,
   },
@@ -201,7 +202,7 @@ export const providerAdapters: ProviderAdapter[] = [
       supportsAutomaticLookup: false,
       requiresUsername: false,
       notes:
-        'The adapter is prepared for links and task ids. AtCoder has no official public problemset API, so sync stays manual.',
+        'Supports task URLs/ids locally plus optional public username sync via the community AtCoder Problems index and manual import.',
     },
     parseReference: parseAtCoderReference,
   },

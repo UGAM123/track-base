@@ -93,6 +93,23 @@ describe('useAdvancedIntegrationStore auto-sync', () => {
               categories: [],
               sources: [],
             },
+            {
+              id: 'cses-1694',
+              phaseId: 'phase-1',
+              slug: 'download-speed',
+              title: 'Download Speed',
+              platform: 'CSES',
+              externalId: '1694',
+              url: 'https://cses.fi/problemset/task/1694',
+              platformDifficulty: 'Unrated',
+              internalDifficulty: 'expert',
+              description: '',
+              techniques: ['Dinic'],
+              prerequisites: [],
+              estimatedMinutes: 110,
+              categories: [],
+              sources: [],
+            },
           ],
         },
       ],
@@ -154,5 +171,57 @@ describe('useAdvancedIntegrationStore auto-sync', () => {
       },
     ]);
     expect(api.setAdvancedImportsStatus).toHaveBeenCalledWith(['adv-imp-1'], 'applied');
+  });
+
+  it('supports manual-only CSES import without requiring a saved username', async () => {
+    vi.restoreAllMocks();
+    const csesImport: AdvancedIntegrationImport = {
+      id: 'adv-imp-cses-1',
+      syncRunId: 'adv-run-1',
+      providerId: 'cses',
+      externalId: 'manual-cses-1694',
+      slug: 'cses-1694',
+      title: 'CSES Task 1694',
+      number: '1694',
+      difficulty: null,
+      status: 'Accepted',
+      language: null,
+      submittedAt: '2026-12-09T10:00:00.000Z',
+      matchedProblemId: 'cses-1694',
+      matchConfidence: 'exact',
+      importStatus: 'pending',
+      appliedAt: null,
+    };
+
+    vi.mocked(api.getAdvancedIntegrationSnapshot).mockResolvedValue({
+      account: null,
+      imports: [],
+      runs: [],
+    });
+    vi.mocked(api.insertAdvancedImports).mockResolvedValue([csesImport]);
+
+    await useAdvancedIntegrationStore.getState().load('tracker-adv-1', { providerId: 'cses' });
+
+    await expect(useAdvancedIntegrationStore.getState().saveUsername('alice')).rejects.toThrow(
+      /manual import only/i,
+    );
+
+    const manualOutcome = await useAdvancedIntegrationStore
+      .getState()
+      .importManual('https://cses.fi/problemset/task/1694');
+
+    expect(manualOutcome.inserted).toBe(1);
+    expect(manualOutcome.autoApplied).toBe(0);
+    expect(api.insertAdvancedImports).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerId: 'cses',
+        imports: [
+          expect.objectContaining({
+            matchedProblemId: 'cses-1694',
+            matchConfidence: 'exact',
+          }),
+        ],
+      }),
+    );
   });
 });

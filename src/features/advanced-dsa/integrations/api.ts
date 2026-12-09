@@ -102,6 +102,21 @@ function mapSyncRun(row: Tables<'advanced_integration_sync_runs'>): AdvancedInte
   };
 }
 
+export async function listAdvancedIntegrationAccounts(
+  userTrackerId: string,
+): Promise<AdvancedIntegrationAccount[]> {
+  const { data, error } = await supabase
+    .from('advanced_integration_accounts')
+    .select('*')
+    .eq('user_tracker_id', userTrackerId);
+
+  if (error) {
+    throw error;
+  }
+
+  return (data ?? []).map(mapAccount);
+}
+
 export async function getAdvancedIntegrationSnapshot(
   userTrackerId: string,
   providerId: string,

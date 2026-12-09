@@ -89,11 +89,11 @@ export function AdvancedSettingsPage() {
               your own tracker snapshot.
             </p>
             <p>
-              Optional LeetCode sync associates only a public username and public submission
-              summaries — never passwords, session cookies, or access tokens — and keeps imports
-              pending until you accept them unless auto-sync is enabled. Non-LeetCode problems
-              (CSES, Codeforces, AtCoder) and offline workflows remain fully usable via manual
-              entry.
+              Optional LeetCode, Codeforces, and AtCoder sync associates only a public username and
+              public submission summaries — never passwords, session cookies, or access tokens — and
+              keeps imports pending until you accept them unless auto-sync is enabled. CSES has no
+              public submissions API and uses manual-only import. Offline workflows remain fully
+              usable across every platform.
             </p>
           </div>
         </div>
