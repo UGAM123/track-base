@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useAdvancedDsaStore } from '../../store';
@@ -97,6 +97,39 @@ describe('AdvancedIntegrationsPanel', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/Codeforces \(1\) and CSES \(1\)/)).toBeInTheDocument();
     expect(screen.getByLabelText('LeetCode username')).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: /Auto-sync solved problems/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Manual import/i })).toBeEnabled();
+  });
+
+  it('toggles auto-sync for a saved LeetCode username', async () => {
+    const setAutoSync = vi.fn().mockResolvedValue({
+      inserted: 1,
+      matched: 1,
+      unmatched: 0,
+      autoApplied: 1,
+      problemsSolved: 1,
+    });
+    useAdvancedIntegrationStore.setState({
+      account: {
+        id: 'adv-acc-1',
+        userTrackerId: 'tracker-adv-1',
+        providerId: 'leetcode',
+        username: 'alice',
+        displayName: 'Alice',
+        profileUrl: 'https://leetcode.com/u/alice/',
+        autoSync: false,
+        lastProfileSyncAt: null,
+        lastSyncedAt: null,
+      },
+      setAutoSync,
+    });
+
+    render(<AdvancedIntegrationsPanel />);
+
+    fireEvent.click(screen.getByRole('switch', { name: /Auto-sync solved problems/i }));
+
+    await waitFor(() => {
+      expect(setAutoSync).toHaveBeenCalledWith(true);
+    });
   });
 });

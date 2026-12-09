@@ -11,6 +11,7 @@ export interface IntegrationAccount {
   username: string;
   displayName: string;
   profileUrl: string | null;
+  autoSync: boolean;
   lastProfileSyncAt: string | null;
   lastSyncedAt: string | null;
 }
@@ -60,6 +61,7 @@ function mapAccount(row: Tables<'dsa_integration_accounts'>): IntegrationAccount
     username: row.external_username,
     displayName: row.display_name,
     profileUrl: row.profile_url,
+    autoSync: Boolean(row.auto_sync),
     lastProfileSyncAt: row.last_profile_sync_at,
     lastSyncedAt: row.last_synced_at,
   };
@@ -146,6 +148,7 @@ export async function saveIntegrationAccount(input: {
   username: string;
   displayName?: string;
   profileUrl?: string | null;
+  autoSync?: boolean;
 }): Promise<IntegrationAccount> {
   const { data, error } = await supabase
     .from('dsa_integration_accounts')
@@ -156,9 +159,28 @@ export async function saveIntegrationAccount(input: {
         external_username: input.username,
         display_name: input.displayName ?? '',
         profile_url: input.profileUrl ?? null,
+        ...(input.autoSync !== undefined ? { auto_sync: input.autoSync } : {}),
       },
       { onConflict: 'user_tracker_id,provider_id' },
     )
+    .select('*')
+    .single();
+
+  if (error) {
+    throw error;
+  }
+
+  return mapAccount(data);
+}
+
+export async function updateAccountAutoSync(
+  accountId: string,
+  autoSync: boolean,
+): Promise<IntegrationAccount> {
+  const { data, error } = await supabase
+    .from('dsa_integration_accounts')
+    .update({ auto_sync: autoSync })
+    .eq('id', accountId)
     .select('*')
     .single();
 

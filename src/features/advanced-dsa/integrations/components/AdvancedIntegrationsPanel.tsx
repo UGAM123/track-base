@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Avatar, Button, Chip, CircularProgress, MenuItem, TextField } from '@mui/material';
+import {
+  Alert,
+  Avatar,
+  Button,
+  Chip,
+  CircularProgress,
+  FormControlLabel,
+  MenuItem,
+  Switch,
+  TextField,
+} from '@mui/material';
 import {
   CloudSyncRounded,
   OpenInNewRounded,
@@ -74,6 +84,7 @@ export function AdvancedIntegrationsPanel() {
   const busy = useAdvancedIntegrationStore((state) => state.busy);
   const load = useAdvancedIntegrationStore((state) => state.load);
   const saveUsername = useAdvancedIntegrationStore((state) => state.saveUsername);
+  const setAutoSync = useAdvancedIntegrationStore((state) => state.setAutoSync);
   const lookupProfile = useAdvancedIntegrationStore((state) => state.lookupProfile);
   const syncSubmissions = useAdvancedIntegrationStore((state) => state.syncSubmissions);
   const importManual = useAdvancedIntegrationStore((state) => state.importManual);
@@ -82,6 +93,7 @@ export function AdvancedIntegrationsPanel() {
   const ignoreImport = useAdvancedIntegrationStore((state) => state.ignoreImport);
 
   const [usernameInput, setUsernameInput] = useState('');
+  const [autoSyncDraft, setAutoSyncDraft] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   const [pendingOnly, setPendingOnly] = useState(true);
   const [roadmapOnly, setRoadmapOnly] = useState(true);
@@ -114,6 +126,10 @@ export function AdvancedIntegrationsPanel() {
     setUsernameInput(account?.username ?? '');
   }, [account?.username]);
 
+  useEffect(() => {
+    setAutoSyncDraft(Boolean(account?.autoSync));
+  }, [account?.autoSync]);
+
   const pending = imports.filter((item) => item.importStatus === 'pending');
   const pendingMatched = pending.filter(
     (item) => item.matchedProblemId !== null && isAcceptedStatus(item.status),
@@ -135,13 +151,114 @@ export function AdvancedIntegrationsPanel() {
   const busySync = busy === 'sync';
   const busySaving = busy === 'username';
   const busyApplying = busy === 'apply';
+  const busyAutoSync = busy === 'autosync';
+  const autoSyncEnabled = account ? account.autoSync : autoSyncDraft;
+
+  function formatSyncToast(
+    result: {
+      inserted: number;
+      unmatched: number;
+      autoApplied: number;
+      problemsSolved: number;
+    },
+    autoSyncActive: boolean,
+    prefix?: string,
+  ): { message: string; tone: 'success' | 'info' } {
+    const ignored =
+      result.unmatched > 0
+        ? ` ${result.unmatched} solved problem${result.unmatched === 1 ? '' : 's'} outside the Advanced DSA LeetCode set ${result.unmatched === 1 ? 'was' : 'were'} ignored.`
+        : '';
+    const lead = prefix ? `${prefix} · ` : '';
+
+    if (autoSyncActive) {
+      if (result.problemsSolved > 0) {
+        return {
+          message: `${lead}Auto-synced ${result.autoApplied} roadmap submission${result.autoApplied === 1 ? '' : 's'} and marked ${result.problemsSolved} problem${result.problemsSolved === 1 ? '' : 's'} solved.${ignored}`,
+          tone: 'success',
+        };
+      }
+
+      if (result.autoApplied > 0) {
+        return {
+          message: `${lead}Auto-accepted ${result.autoApplied} roadmap submission${result.autoApplied === 1 ? '' : 's'} (already marked solved).${ignored}`,
+          tone: 'info',
+        };
+      }
+
+      return {
+        message: `${lead}No new roadmap submissions to mark solved.${ignored}`,
+        tone: prefix ? 'success' : 'info',
+      };
+    }
+
+    return {
+      message:
+        result.inserted > 0
+          ? `${lead}Imported ${result.inserted} roadmap submissions.${ignored} Review them below.`
+          : `${lead}No new roadmap submissions were found.${ignored}`,
+      tone: result.inserted > 0 || Boolean(prefix) ? 'success' : 'info',
+    };
+  }
 
   async function handleSaveUsername() {
     try {
-      await saveUsername(usernameInput);
+      const saved = await saveUsername(
+        usernameInput,
+        account ? undefined : { autoSync: autoSyncDraft },
+      );
+
+      if (saved.autoSync) {
+        try {
+          const outcome = await syncSubmissions();
+          const toast = formatSyncToast(outcome, true, `${providerName} username saved`);
+          showToast(toast.message, toast.tone);
+        } catch (syncError) {
+          showToast(
+            `${providerName} username saved, but auto-sync failed: ${getErrorMessage(syncError, 'Use manual import instead.')}`,
+            'warning',
+          );
+        }
+        return;
+      }
+
       showToast(`${providerName} username saved. Run a lookup or sync next.`, 'success');
     } catch (saveError) {
       showToast(getErrorMessage(saveError, 'Could not save that username.'), 'error');
+    }
+  }
+
+  async function handleToggleAutoSync(nextEnabled: boolean) {
+    if (!account) {
+      setAutoSyncDraft(nextEnabled);
+      return;
+    }
+
+    try {
+      const outcome = await setAutoSync(nextEnabled);
+
+      if (!nextEnabled) {
+        showToast('Auto-sync disabled. Future imports will wait for manual review.', 'info');
+        return;
+      }
+
+      if (outcome) {
+        const toast = formatSyncToast(outcome, true, `Auto-sync enabled for @${account.username}`);
+        showToast(toast.message, toast.tone);
+      } else {
+        showToast(`Auto-sync enabled for @${account.username}.`, 'success');
+      }
+    } catch (toggleError) {
+      const currentAutoSync = useAdvancedIntegrationStore.getState().account?.autoSync;
+
+      if (nextEnabled && currentAutoSync) {
+        showToast(
+          `Auto-sync enabled, but initial sync failed: ${getErrorMessage(toggleError, 'Use manual import instead.')}`,
+          'warning',
+        );
+        return;
+      }
+
+      showToast(getErrorMessage(toggleError, 'Could not update auto-sync.'), 'error');
     }
   }
 
@@ -157,16 +274,8 @@ export function AdvancedIntegrationsPanel() {
   async function handleSync() {
     try {
       const result = await syncSubmissions();
-      const ignored =
-        result.unmatched > 0
-          ? ` ${result.unmatched} solved problem${result.unmatched === 1 ? '' : 's'} outside the Advanced DSA LeetCode set ${result.unmatched === 1 ? 'was' : 'were'} ignored.`
-          : '';
-      showToast(
-        result.inserted > 0
-          ? `Imported ${result.inserted} roadmap submissions.${ignored} Review them below.`
-          : `No new roadmap submissions were found.${ignored}`,
-        result.inserted > 0 ? 'success' : 'info',
-      );
+      const toast = formatSyncToast(result, Boolean(account?.autoSync));
+      showToast(toast.message, toast.tone);
     } catch (syncError) {
       showToast(
         getErrorMessage(syncError, 'Automatic sync failed. Use manual import instead.'),
@@ -181,11 +290,21 @@ export function AdvancedIntegrationsPanel() {
       result.unmatched > 0
         ? ` ${result.unmatched} problem${result.unmatched === 1 ? '' : 's'} outside the Advanced DSA LeetCode set ${result.unmatched === 1 ? 'was' : 'were'} ignored.`
         : '';
+    const autoSummary =
+      account?.autoSync && result.autoApplied > 0
+        ? result.problemsSolved > 0
+          ? ` Auto-marked ${result.problemsSolved} problem${result.problemsSolved === 1 ? '' : 's'} solved.`
+          : ' Those problems were already solved.'
+        : ' Review before accepting.';
     showToast(
-      result.inserted > 0
-        ? `Imported ${result.inserted} roadmap submissions.${ignored} Review before accepting.`
+      result.inserted > 0 || result.autoApplied > 0
+        ? `Imported ${result.inserted} roadmap submissions.${ignored}${autoSummary}`
         : `No new roadmap-matching submissions were found.${ignored}`,
-      result.errors.length > 0 ? 'warning' : result.inserted > 0 ? 'success' : 'info',
+      result.errors.length > 0
+        ? 'warning'
+        : result.inserted > 0 || result.autoApplied > 0
+          ? 'success'
+          : 'info',
     );
   }
 
@@ -349,8 +468,15 @@ export function AdvancedIntegrationsPanel() {
     <div className="space-y-6">
       <SectionCard
         title={`${providerName} integration`}
-        description="Best-effort public data import with mandatory manual verification before progress changes."
-        action={<Chip size="small" label="Optional" variant="outlined" />}
+        description="Best-effort public data import with optional auto-sync or manual review before progress changes."
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            {account?.autoSync && (
+              <Chip size="small" label="Auto-sync on" color="success" variant="outlined" />
+            )}
+            <Chip size="small" label="Optional" variant="outlined" />
+          </div>
+        }
       >
         <div className="flex flex-col gap-5">
           <Alert severity="warning">
@@ -375,8 +501,8 @@ export function AdvancedIntegrationsPanel() {
 
           <Alert severity="info">
             TrackBase never asks for a {providerName} password, session cookie, or authentication
-            token. Only a public username and public submission summaries are used, and every import
-            is reviewed before it can update your roadmap progress.
+            token. Only a public username and public submission summaries are used. Imports wait for
+            your review unless you enable auto-sync.
           </Alert>
 
           {provider && provider.limitations.length > 0 && (
@@ -408,7 +534,7 @@ export function AdvancedIntegrationsPanel() {
               <Button
                 variant="contained"
                 onClick={() => void handleSaveUsername()}
-                disabled={busySaving || usernameInput.trim().length === 0}
+                disabled={busy !== null || usernameInput.trim().length === 0}
                 startIcon={busySaving ? <CircularProgress size={16} color="inherit" /> : undefined}
               >
                 Save username
@@ -417,7 +543,7 @@ export function AdvancedIntegrationsPanel() {
                 <Button
                   variant="outlined"
                   onClick={() => void handleLookup()}
-                  disabled={busyProfile || busySync}
+                  disabled={busyProfile || busySync || busyAutoSync}
                   startIcon={
                     busyProfile ? (
                       <CircularProgress size={16} color="inherit" />
@@ -430,6 +556,33 @@ export function AdvancedIntegrationsPanel() {
                 </Button>
               )}
             </div>
+          </div>
+
+          <div className="flex flex-col gap-3 rounded-xl border border-line bg-elevated/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-ink">Auto-sync solved problems</p>
+              <p className="mt-0.5 text-xs leading-5 text-muted">
+                {account
+                  ? `Automatically sync @${account.username} and mark matched LeetCode roadmap problems solved without manual approval.`
+                  : 'Enable to automatically sync your saved username and mark matched LeetCode roadmap problems solved without manual approval.'}
+              </p>
+            </div>
+            <FormControlLabel
+              className="shrink-0"
+              control={
+                <Switch
+                  checked={autoSyncEnabled}
+                  onChange={(event) => void handleToggleAutoSync(event.target.checked)}
+                  disabled={busy !== null}
+                  slotProps={{ input: { 'aria-label': 'Auto-sync solved problems' } }}
+                />
+              }
+              label={
+                <span className="text-xs font-medium text-ink">
+                  {busyAutoSync ? 'Updating…' : autoSyncEnabled ? 'Enabled' : 'Disabled'}
+                </span>
+              }
+            />
           </div>
 
           {account && (
@@ -524,7 +677,11 @@ export function AdvancedIntegrationsPanel() {
 
       <SectionCard
         title="Imported submissions"
-        description={`Only submissions that match the ${leetCodeProblems.length} LeetCode problems in the Advanced DSA roadmap are imported. Nothing changes until you accept an import.`}
+        description={
+          account?.autoSync
+            ? `Only submissions that match the ${leetCodeProblems.length} LeetCode problems in the Advanced DSA roadmap are imported. Auto-sync automatically accepts matched submissions and marks problems solved.`
+            : `Only submissions that match the ${leetCodeProblems.length} LeetCode problems in the Advanced DSA roadmap are imported. Nothing changes until you accept an import.`
+        }
         action={
           <div className="flex flex-wrap items-center justify-end gap-3">
             <label className="flex items-center gap-2 text-xs text-muted">

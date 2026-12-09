@@ -12,6 +12,7 @@ import {
   saveAdvancedIntegrationAccount,
   setAdvancedImportsStatus,
   touchAdvancedAccountSynced,
+  updateAdvancedAccountAutoSync,
   updateAdvancedAccountProfile,
   updateAdvancedImportMatch,
 } from './api';
@@ -28,13 +29,19 @@ import type { MatchableProblem } from './lib/matcher';
 import type { ExternalProfile, ExternalSubmission } from './types';
 
 type IntegrationStatus = 'idle' | 'loading' | 'ready' | 'error';
-type IntegrationBusy = 'username' | 'profile' | 'sync' | 'apply' | 'manual' | null;
+type IntegrationBusy = 'username' | 'profile' | 'sync' | 'apply' | 'manual' | 'autosync' | null;
+
+export const ADVANCED_AUTO_SYNC_COOLDOWN_MS = 5 * 60 * 1000;
 
 export interface SyncOutcome {
   inserted: number;
   matched: number;
   /** Accepted submissions that did not match a LeetCode problem in the advanced roadmap. */
   unmatched: number;
+  /** Matched submissions automatically accepted when auto-sync is enabled. */
+  autoApplied: number;
+  /** Advanced LeetCode roadmap problems newly transitioned to solved during auto-sync. */
+  problemsSolved: number;
 }
 
 export interface ManualImportOutcome extends SyncOutcome {
@@ -57,9 +64,14 @@ interface AdvancedIntegrationState {
   imports: AdvancedIntegrationImport[];
   runs: AdvancedIntegrationSyncRun[];
   busy: IntegrationBusy;
-  load: (userTrackerId: string) => Promise<void>;
+  load: (userTrackerId: string, options?: { force?: boolean }) => Promise<void>;
   reset: () => void;
-  saveUsername: (username: string) => Promise<void>;
+  saveUsername: (
+    username: string,
+    options?: { autoSync?: boolean },
+  ) => Promise<AdvancedIntegrationAccount>;
+  setAutoSync: (enabled: boolean) => Promise<SyncOutcome | null>;
+  autoSyncIfNeeded: (userTrackerId: string) => Promise<SyncOutcome | null>;
   lookupProfile: () => Promise<ExternalProfile>;
   syncSubmissions: () => Promise<SyncOutcome>;
   importManual: (input: string) => Promise<ManualImportOutcome>;
@@ -106,11 +118,24 @@ function dedupeSubmissions(submissions: ExternalSubmission[]): ExternalSubmissio
   return [...unique.values()];
 }
 
-function summarize(outcome: SyncOutcome): string {
+function summarize(outcome: SyncOutcome, autoSync: boolean): string {
   const ignored =
     outcome.unmatched > 0
       ? ` ${outcome.unmatched} submission${outcome.unmatched === 1 ? '' : 's'} outside the Advanced DSA LeetCode set ${outcome.unmatched === 1 ? 'was' : 'were'} ignored.`
       : '';
+
+  if (autoSync && outcome.autoApplied > 0) {
+    const solvedSummary =
+      outcome.problemsSolved > 0
+        ? `auto-marked ${outcome.problemsSolved} problem${outcome.problemsSolved === 1 ? '' : 's'} solved`
+        : 'already marked solved';
+
+    if (outcome.inserted > 0) {
+      return `Imported ${outcome.inserted} Advanced DSA LeetCode submission${outcome.inserted === 1 ? '' : 's'} (${solvedSummary}).${ignored}`;
+    }
+
+    return `Auto-accepted ${outcome.autoApplied} pending Advanced DSA LeetCode submission${outcome.autoApplied === 1 ? '' : 's'} (${solvedSummary}).${ignored}`;
+  }
 
   if (outcome.inserted === 0) {
     return `No new Advanced DSA LeetCode submissions were found.${ignored}`;
@@ -120,6 +145,11 @@ function summarize(outcome: SyncOutcome): string {
 }
 
 export const useAdvancedIntegrationStore = create<AdvancedIntegrationState>()((set, get) => {
+  let inFlightLoad: { trackerId: string; promise: Promise<void> } | null = null;
+  let inFlightAutoSync: Promise<SyncOutcome | null> | null = null;
+  let lastAutoSyncKey: string | null = null;
+  let lastAutoSyncAt: number | null = null;
+
   async function refresh() {
     const trackerId = get().trackerId;
 
@@ -135,6 +165,53 @@ export const useAdvancedIntegrationStore = create<AdvancedIntegrationState>()((s
       runs: snapshot.runs,
       error: null,
     });
+  }
+
+  async function autoApplyPendingImports(
+    extraImports: AdvancedIntegrationImport[] = [],
+  ): Promise<{ autoApplied: number; problemsSolved: number }> {
+    const trackerId = get().trackerId;
+
+    if (!trackerId) {
+      return { autoApplied: 0, problemsSolved: 0 };
+    }
+
+    const snapshot = await getAdvancedIntegrationSnapshot(trackerId, get().providerId);
+    const byId = new Map<string, AdvancedIntegrationImport>();
+
+    for (const item of snapshot.imports) {
+      byId.set(item.id, item);
+    }
+
+    for (const item of extraImports) {
+      byId.set(item.id, item);
+    }
+
+    const applicable = [...byId.values()].filter(
+      (item) =>
+        item.importStatus === 'pending' &&
+        item.matchedProblemId !== null &&
+        isAcceptedStatus(item.status),
+    );
+
+    if (applicable.length === 0) {
+      return { autoApplied: 0, problemsSolved: 0 };
+    }
+
+    const updated = await useAdvancedDsaStore.getState().applyExternalSolves(
+      applicable.map((item) => ({
+        problemId: item.matchedProblemId as string,
+        solvedAt: item.submittedAt,
+        note: 'Auto-synced from a public LeetCode submission.',
+      })),
+    );
+
+    await setAdvancedImportsStatus(
+      applicable.map((item) => item.id),
+      'applied',
+    );
+
+    return { autoApplied: applicable.length, problemsSolved: updated };
   }
 
   async function persistSubmissions(
@@ -159,34 +236,76 @@ export const useAdvancedIntegrationStore = create<AdvancedIntegrationState>()((s
       imports: rows,
     });
 
+    const autoResult = get().account?.autoSync
+      ? await autoApplyPendingImports(inserted)
+      : { autoApplied: 0, problemsSolved: 0 };
+
     return {
       inserted: inserted.length,
       matched: inserted.length,
       unmatched: selection.unmatched,
+      autoApplied: autoResult.autoApplied,
+      problemsSolved: autoResult.problemsSolved,
     };
   }
 
   return {
     ...initialState,
 
-    load: async (userTrackerId) => {
-      set({ status: 'loading', trackerId: userTrackerId, error: null });
+    load: async (userTrackerId, options) => {
+      const state = get();
 
-      try {
-        await refresh();
-      } catch (error) {
-        set({
-          status: 'error',
-          error: getErrorMessage(error, 'Could not load your platform integration.'),
-        });
+      if (inFlightLoad && inFlightLoad.trackerId === userTrackerId && !options?.force) {
+        return inFlightLoad.promise;
       }
+
+      if (state.status === 'ready' && state.trackerId === userTrackerId && !options?.force) {
+        return;
+      }
+
+      const switchedTracker = state.trackerId !== userTrackerId;
+      set({
+        status: 'loading',
+        trackerId: userTrackerId,
+        error: null,
+        ...(switchedTracker
+          ? {
+              account: null,
+              profile: null,
+              imports: [],
+              runs: [],
+            }
+          : {}),
+      });
+
+      const promise = (async () => {
+        try {
+          await refresh();
+        } catch (error) {
+          set({
+            status: 'error',
+            error: getErrorMessage(error, 'Could not load your platform integration.'),
+          });
+        } finally {
+          if (inFlightLoad?.trackerId === userTrackerId) {
+            inFlightLoad = null;
+          }
+        }
+      })();
+
+      inFlightLoad = { trackerId: userTrackerId, promise };
+      return promise;
     },
 
     reset: () => {
+      inFlightLoad = null;
+      inFlightAutoSync = null;
+      lastAutoSyncKey = null;
+      lastAutoSyncAt = null;
       set({ ...initialState });
     },
 
-    saveUsername: async (rawUsername) => {
+    saveUsername: async (rawUsername, options) => {
       const trackerId = requireTrackerId(get());
       const provider = getIntegrationProvider(get().providerId);
       const username = rawUsername.trim();
@@ -207,11 +326,103 @@ export const useAdvancedIntegrationStore = create<AdvancedIntegrationState>()((s
           providerId: get().providerId,
           username,
           profileUrl: provider.profileUrl(username),
+          ...(options?.autoSync !== undefined ? { autoSync: options.autoSync } : {}),
         });
+        lastAutoSyncKey = null;
+        lastAutoSyncAt = null;
         set({ account, profile: null });
+        return account;
       } finally {
         set({ busy: null });
       }
+    },
+
+    setAutoSync: async (enabled) => {
+      const account = get().account;
+
+      if (!account) {
+        throw new Error('Save your public username before enabling auto-sync.');
+      }
+
+      set({ busy: 'autosync' });
+      let updatedAccount: AdvancedIntegrationAccount;
+
+      try {
+        updatedAccount = await updateAdvancedAccountAutoSync(account.id, enabled);
+        set({ account: updatedAccount });
+      } finally {
+        set({ busy: null });
+      }
+
+      if (!enabled) {
+        lastAutoSyncKey = null;
+        lastAutoSyncAt = null;
+        return null;
+      }
+
+      try {
+        return await get().syncSubmissions();
+      } catch (error) {
+        await autoApplyPendingImports()
+          .then(() => refresh())
+          .catch(() => undefined);
+        throw error;
+      }
+    },
+
+    autoSyncIfNeeded: async (userTrackerId) => {
+      if (inFlightAutoSync) {
+        return inFlightAutoSync;
+      }
+
+      const task = (async (): Promise<SyncOutcome | null> => {
+        if (get().busy !== null) {
+          return null;
+        }
+
+        if (get().status !== 'ready' || get().trackerId !== userTrackerId) {
+          await get().load(userTrackerId);
+        }
+
+        const state = get();
+        const account = state.account;
+
+        if (
+          state.status !== 'ready' ||
+          state.busy !== null ||
+          !account ||
+          !account.autoSync ||
+          !account.username
+        ) {
+          return null;
+        }
+
+        const key = `${userTrackerId}:${account.username}`;
+        const now = Date.now();
+
+        if (
+          lastAutoSyncKey === key &&
+          lastAutoSyncAt !== null &&
+          now - lastAutoSyncAt < ADVANCED_AUTO_SYNC_COOLDOWN_MS
+        ) {
+          return null;
+        }
+
+        lastAutoSyncKey = key;
+        lastAutoSyncAt = now;
+
+        try {
+          return await get().syncSubmissions();
+        } catch {
+          return null;
+        }
+      })();
+
+      inFlightAutoSync = task.finally(() => {
+        inFlightAutoSync = null;
+      });
+
+      return inFlightAutoSync;
     },
 
     lookupProfile: async () => {
@@ -281,6 +492,8 @@ export const useAdvancedIntegrationStore = create<AdvancedIntegrationState>()((s
         throw new Error('This provider does not support automatic submission import.');
       }
 
+      lastAutoSyncKey = `${trackerId}:${account.username}`;
+      lastAutoSyncAt = Date.now();
       set({ busy: 'sync' });
       const run = await createAdvancedSyncRun({
         userTrackerId: trackerId,
@@ -292,8 +505,8 @@ export const useAdvancedIntegrationStore = create<AdvancedIntegrationState>()((s
         const submissions = await provider.fetchSubmissions(account.username, 100);
         const outcome = await persistSubmissions(submissions, run.id);
         await finishAdvancedSyncRun(run.id, {
-          status: outcome.inserted > 0 ? 'success' : 'partial',
-          message: summarize(outcome),
+          status: outcome.inserted > 0 || outcome.autoApplied > 0 ? 'success' : 'partial',
+          message: summarize(outcome, account.autoSync),
           importedCount: outcome.inserted,
           matchedCount: outcome.matched,
         });
@@ -325,6 +538,8 @@ export const useAdvancedIntegrationStore = create<AdvancedIntegrationState>()((s
           inserted: 0,
           matched: 0,
           unmatched: 0,
+          autoApplied: 0,
+          problemsSolved: 0,
           errors: parsed.errors.length > 0 ? parsed.errors : ['No submissions were found.'],
         };
       }
@@ -339,8 +554,8 @@ export const useAdvancedIntegrationStore = create<AdvancedIntegrationState>()((s
       try {
         const outcome = await persistSubmissions(parsed.submissions, run.id);
         await finishAdvancedSyncRun(run.id, {
-          status: outcome.inserted > 0 ? 'success' : 'partial',
-          message: summarize(outcome),
+          status: outcome.inserted > 0 || outcome.autoApplied > 0 ? 'success' : 'partial',
+          message: summarize(outcome, Boolean(get().account?.autoSync)),
           importedCount: outcome.inserted,
           matchedCount: outcome.matched,
         });

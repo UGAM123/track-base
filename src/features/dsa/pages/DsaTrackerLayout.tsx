@@ -4,6 +4,7 @@ import { ArrowBackRounded } from '@mui/icons-material';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 
 import { PageHeader } from '@/components/layout/PageHeader';
+import { useToastStore } from '@/components/feedback/toast-store';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { useTrackersStore } from '@/features/trackers/store';
@@ -17,6 +18,7 @@ import {
   DSA_TRACKER_ID,
   DSA_TRACKER_NAME,
 } from '../constants';
+import { useIntegrationStore } from '../integrations/store';
 import { useDsaStore } from '../store';
 import { DsaOverviewPage } from './DsaOverviewPage';
 import { DsaProblemDetailPage } from './DsaProblemDetailPage';
@@ -38,10 +40,12 @@ export function DsaTrackerLayout() {
   const loadTrackers = useTrackersStore((state) => state.load);
   const ensureTracker = useTrackersStore((state) => state.ensureTracker);
 
+  const showToast = useToastStore((state) => state.show);
   const dsaStatus = useDsaStore((state) => state.status);
   const dsaError = useDsaStore((state) => state.error);
   const loadDsa = useDsaStore((state) => state.load);
   const reloadDsa = useDsaStore((state) => state.reload);
+  const autoSyncDsa = useIntegrationStore((state) => state.autoSyncIfNeeded);
 
   const [ensuring, setEnsuring] = useState(false);
   const [ensureError, setEnsureError] = useState<string | null>(null);
@@ -82,6 +86,41 @@ export function DsaTrackerLayout() {
       void loadDsa(dsaUserTracker.id);
     }
   }, [dsaUserTracker, loadDsa]);
+
+  useEffect(() => {
+    if (!dsaUserTracker || dsaStatus !== 'ready') {
+      return;
+    }
+
+    let cancelled = false;
+
+    const triggerAutoSync = () => {
+      void autoSyncDsa(dsaUserTracker.id).then((outcome) => {
+        if (!cancelled && outcome && outcome.problemsSolved > 0) {
+          const username = useIntegrationStore.getState().account?.username;
+          showToast(
+            `Auto-synced ${username ? `@${username}` : 'submissions'} · ${outcome.problemsSolved} problem${outcome.problemsSolved === 1 ? '' : 's'} marked solved.`,
+            'success',
+          );
+        }
+      });
+    };
+
+    triggerAutoSync();
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        triggerAutoSync();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [dsaUserTracker, dsaStatus, autoSyncDsa, showToast]);
 
   const header = (
     <PageHeader
